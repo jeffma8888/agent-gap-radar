@@ -35,6 +35,7 @@ import pytest
 
 from agent_gap_radar import checks
 from agent_gap_radar.cli import main
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401 -- autouse cache fixture
 from test_iter245_behavior import (
     FROZEN_COMMIT,  # noqa: F401 -- re-exported: iter402 pins the shared corpus by it
     _register_patterns,
@@ -326,34 +327,34 @@ def _scan(argv: list[str]) -> tuple[int, str]:
 
 @pytest.fixture(scope="module", params=["markdown", "json"])
 def scan_pair(request):
-    argv = ["scan", str(REPO), "--gaps", str(GAPS)]
-    if request.param == "json":
-        argv.append("--json")
+    """Live arm from the cross-worker self-scan cache (real classifier, same argv);
+    ONE fresh in-node scan under a stub that asks the real classifier, counts each
+    acceptance it turns away, and returns None (iteration 431)."""
+    flags = ("--gaps", "gaps", "--json") if request.param == "json" else ("--gaps", "gaps")
     original = checks._folded_fast_path
     accepts = 0
 
-    def counting(p):
+    def refusing(p):
         nonlocal accepts
-        r = original(p)
-        if r is not None:
+        if original(p) is not None:
             accepts += 1
-        return r
+        return None
 
-    # direct: both scans run under a counting proxy / stub monkeypatch
+    lcode, ldoc, _ = selfscan(flags)
+    # direct: the stub arm runs under a classifier monkeypatch; a cache hit would see none
     mp = pytest.MonkeyPatch()
     try:
-        mp.setattr(checks, "_folded_fast_path", counting, raising=True)
-        live = _scan(argv)
-        mp.setattr(checks, "_folded_fast_path", lambda p: None, raising=True)
-        stub = _scan(argv)
+        mp.chdir(REPO)
+        mp.setattr(checks, "_folded_fast_path", refusing, raising=True)
+        stub = _scan(["scan", ".", *flags])
     finally:
         mp.undo()
-    return request.param, live, stub, accepts
+    return request.param, (lcode, ldoc), stub, accepts
 
 
 def test_b10_scan_bytes_identical_real_vs_stub(scan_pair):
     kind, (lcode, ldoc), (scode, sdoc), accepts = scan_pair
-    assert accepts > 0, "the classifier never accepted during the live scan"
+    assert accepts > 0, "the stubbed scan turned away no pattern the classifier accepts"
     assert lcode == scode == 0, (lcode, scode)
     assert ldoc == sdoc, f"{kind} scan bytes moved under the fast path"
     assert ldoc.endswith("\n") and not ldoc.endswith("\n\n")

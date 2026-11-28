@@ -211,3 +211,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 428 row 159: done-ledger rows iter 01..399 move verbatim to PRODUCT_ARCHIVE.md; PRODUCT.md brake 100 k
 - iter 429 suite-speed: test_iter427 b6 reads the self-scan from the cross-worker cache; `world` scans no self-tree
 - iter 430 row 160: the `scan --json` enumeration names `match`, `exclude`, `radar_documents`; the brake reads them
+- iter 431 hotfix 430: the BROKEN was a load-cap timeout; slowest self-scan tests read the cross-worker cache

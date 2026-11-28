@@ -34,6 +34,7 @@ import pytest
 
 from agent_gap_radar import checks
 from agent_gap_radar.cli import main
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401 -- autouse cache fixture
 
 from test_iter245_behavior import FROZEN_COMMIT, FROZEN_DIR_NAME, _extract
 
@@ -454,12 +455,33 @@ def _two_arms(argv: list[str], cwd: pathlib.Path):
 
 @pytest.fixture(scope="module")
 def self_scan_json():
-    return _two_arms(["scan", ".", "--gaps", str(GAPS), "--json"], REPO)
+    """Real arm from the cross-worker self-scan cache (same argv, real classifier); ONE
+    fresh in-node scan under a counting stub that asks the real classifier and refuses
+    (iteration 431). `accepted` counts acceptances the stub turned away."""
+    flags = ("--gaps", "gaps", "--json")
+    calls = {"stub": 0, "accepted": 0}
+
+    def stub(p):
+        calls["stub"] += 1
+        if ORIGINAL(p) is not None:
+            calls["accepted"] += 1
+        return None
+
+    rcode, rdoc, _ = selfscan(flags)
+    # direct: the stub arm runs under a classifier monkeypatch; a cache hit would see none
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.chdir(REPO)
+        mp.setattr(checks, "_folded_fast_path", stub, raising=True)
+        stubbed = _scan(["scan", ".", *flags])
+    finally:
+        mp.undo()
+    return (rcode, rdoc), stubbed, calls
 
 
 def test_b9_self_scan_json_byte_identical(self_scan_json):
     (rcode, rdoc), (scode, sdoc), calls = self_scan_json
-    assert calls["stub"] > 0 and calls["live"] > 0, calls
+    assert calls["stub"] > 0, calls
     assert calls["accepted"] > 0, calls
     assert rcode == scode, (rcode, scode)
     assert rdoc == sdoc, "self-scan --json bytes moved under the fast path"

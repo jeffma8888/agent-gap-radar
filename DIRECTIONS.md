@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-431
+    lenses: narrative-and-docs (HEAD `e109964`, clean tree), new-capability (HEAD `e109964`, clean tree)
+    - Candidate A1 -- OPERATOR HOTFIX 431: the iter-430 BROKEN is settled as a timeout (measured green on a fresh clone); next, cut the slowest redundant self-scan work so the suite fits well inside 480 s under load
+    - Candidate A2 -- The contract's scan row says `"exclude"` sits "directly before `"records_applied"`", but with a committed baseline `radar_documents` sits between them. README:95 still says a git scan reads "exactly the files `git ls-files` lists"
+    - Candidate A3 -- PRODUCT.md's **Next up** still calls the index/archive split "this product has never done", and rows 64/70 still read `open` while asserting "no `*_ARCHIVE.md` file exists"
+    - Candidate B1 -- OPERATOR HOTFIX 431 (pin, listed first regardless of lens): settle the 430 BROKEN as a load-cap timeout, then cut the slowest redundant self-scan work so the suite fits well inside 480 s under load
+    - Candidate B2 -- `radar scan <T> --closes PRD.json`: the first door that reads a prd's own `closure.verdict`, so "the loop fixed the gap" stops exiting the same as "the loop deleted the code"
+    - Candidate B3 -- `radar show GAP-X [--floor N] [--json]` carries the derived `needs` prescription, so the per-gap brief a researcher opens tells them which source class would promote the record
+    winner: A1
+    ship: pending (not yet decided)
   iter-430
     lenses: unknown
     - Candidate A1 -- The "fast path stubbed vs live gives the same self-scan bytes" oracle runs twice, in iter364 b10 and iter370 b9: 6 fresh in-process self-scans and about 83 CPU-s for one claim. Keep one stub arm and serve the live arm from `_selfscan`
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- README's "What a scan reads" says a git scan reads "exactly the files `git ls-files` lists"; since iter 427 it skips radar's own scan documents, and the README never says so. The contract's "`exclude` directly before `records_applied`" is also now false.
     - Candidate B3 -- Three of the README's published re-derivation commands crash as typed: `python3 tools/verify_quotes.py` and `python3 tools/scan_cost.py` (README:150, 156) die rc 1 on `ModuleNotFoundError: pydantic`
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED e109964
   iter-429
     lenses: unknown
     - Candidate A1 -- Retire roadmap rows 64 and 70 (iters 368 and 428 did the split they ask for) and archive the Notes of malformed shipped rows 108/109/134: PRODUCT.md drops 86,285 -> ~77,000 chars
@@ -2297,4 +2307,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-230 scouted iterations
+231 scouted iterations

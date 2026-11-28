@@ -51,7 +51,9 @@ class Counter:
 def test_b1_cached_value_equals_a_direct_run(argv, tmp_path):
     first = selfscan(argv, cache_dir=tmp_path)
     again = selfscan(argv, cache_dir=tmp_path)
-    assert first == again == run_direct(argv)
+    # `first` is the direct run computed into the empty private cache; the third side
+    # is the run-wide cache's copy, computed by run_direct in whichever worker was first.
+    assert first == again == selfscan(argv)
     assert first[1].endswith("\n") and not first[1].endswith("\n\n")
 
 
