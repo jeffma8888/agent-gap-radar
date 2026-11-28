@@ -449,7 +449,9 @@ diagnosis below is kept verbatim because the reasoning is the durable part.**
    leads with `dispatcher.py` and `watchdog.py` instead of eighteen test files.
 
 **`scan --json` SHIPPED.** A gate gets a stable object: `target`, `target_name`,
-`confidence_floor`, `layer`, `records_applied`, `counts` keyed by verdict, `uncheckable`,
+`confidence_floor`, `layer`, `match` (only on a --match scan), `exclude` (only on an
+--exclude scan), `radar_documents` (only when the target holds radar's own scan output),
+`records_applied`, `counts` keyed by verdict, `uncheckable`,
 `findings`, `baseline`, and per finding `gap_id`, `title`, `layer`, `gap_type`, `verdict`,
 `priority`, `confidence`, `below_floor`, `reason`, `question`, `locations`,
 `build_hypothesis`, `status`, `location_notes`, `skipped_files`. `skipped_files`

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-430
+    lenses: unknown
+    - Candidate A1 -- The "fast path stubbed vs live gives the same self-scan bytes" oracle runs twice, in iter364 b10 and iter370 b9: 6 fresh in-process self-scans and about 83 CPU-s for one claim. Keep one stub arm and serve the live arm from `_selfscan`
+    - Candidate A2 -- Six child-process probes whose claim does not depend on document size each pay a full 7 s self-scan: iter25 b1/b2/b4 `[scan <repo>]` and iter111 b6 x2 `[scan]`, about 78 CPU-s. Narrow them to `scan <repo> --gap GAP-020`, which costs 0.32 CPU-s
+    - Candidate A3 -- iter399 b12 runs every self-scan twice in concurrent children, once on the frozen `110d1d5` src and once on the WORKTREE src. The worktree half is already a `_selfscan` key: serve it from the cache and keep only the frozen half fresh
+    - Candidate B1 -- The contract says "Every key the tool emits must appear in this list" and "names no key the tool does not emit", but the `scan --json` enumeration omits three emitted keys: `match`, `exclude`, `radar_documents`
+    - Candidate B2 -- README's "What a scan reads" says a git scan reads "exactly the files `git ls-files` lists"; since iter 427 it skips radar's own scan documents, and the README never says so. The contract's "`exclude` directly before `records_applied`" is also now false.
+    - Candidate B3 -- Three of the README's published re-derivation commands crash as typed: `python3 tools/verify_quotes.py` and `python3 tools/scan_cost.py` (README:150, 156) die rc 1 on `ModuleNotFoundError: pydantic`
+    winner: B1
+    ship: pending (not yet decided)
   iter-429
     lenses: unknown
     - Candidate A1 -- Retire roadmap rows 64 and 70 (iters 368 and 428 did the split they ask for) and archive the Notes of malformed shipped rows 108/109/134: PRODUCT.md drops 86,285 -> ~77,000 chars
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- 77 fresh full self-scans per suite run (871 worker-s, about 47% of suite CPU) bypass the cross-worker cache; route the plain readers through `_selfscan` (re-proposal of iter-423 B2)
     - Candidate B3 -- test_iter394 b5 rebuilds and re-scans a frozen pre-change tree on every run: 12 shards, each about 5.2 s solo and 12-13.4 s under load. Cut the git materialisation and the frozen half (re-proposal of iter-423 B1)
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 4e49eea
   iter-428
     lenses: simplification-and-deletion (HEAD `a240466`, clean tree)
     - Candidate A1 -- radar reads its own prd.json hand-off as target code: the declared consumer's default `<repo>/prd.json` closes the gap it orders built, at `prd.json:88`, before any code is written
@@ -2287,4 +2297,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-229 scouted iterations
+230 scouted iterations

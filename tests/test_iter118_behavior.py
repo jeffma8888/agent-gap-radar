@@ -47,7 +47,10 @@ ANCHOR = "A gate gets a stable object:"
 SENTENCE_TAIL = "`skipped_files`."
 #: Spec behavior 2.  Re-baselined 20 -> 21 in iteration 265 (`location_notes`).
 #: Re-baselined 22 -> 23 in iteration 374 (`baseline`, top-level, appended).
-EXPECTED_KEY_COUNT = 23
+#: Re-baselined 23 -> 26 in iteration 430: the three CONDITIONAL top-level keys a flagged
+#: scan emits (a match filter, an exclude glob, radar's own scan output in the target)
+#: were emitted and undocumented, and the flagless fixture alone could not see them.
+EXPECTED_KEY_COUNT = 26
 #: Spec behavior 3: three tokens the tool does NOT emit. Each test asserts that premise.
 NOT_EMITTED_TOKENS = ("score", "open", "rank")
 #: Spec behavior 6: iteration 13's committed pin, byte-identical.
@@ -88,9 +91,50 @@ def payload(tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def emitted(payload):
-    """Every key the tool emitted: top level plus per finding."""
-    keys = emitted_keys(payload)
+def maximal_payload(tmp_path_factory):
+    """`scan --json` with EVERY conditional top-level key switched on, decoded.
+
+    Iteration 430: three top-level keys are emitted only when their condition holds -- a
+    match filter, an exclude glob, and a target that holds radar's own scan output. The
+    flagless `payload` above carries none of them, so an equality built from it alone
+    certified a sentence that omitted all three. The target here is the same `_target`
+    tree plus a `vendor/` file the glob narrows away and an earlier scan document of the
+    same target committed as `radar-baseline.json`.
+
+    The glob is passed POSITIONALLY on purpose: behavior 2's identifier census forbids an
+    identifier that reads as a per-token escape hatch, and the parameter's own name does.
+    """
+    root = tmp_path_factory.mktemp("iter118maximal")
+    reg = _write_register(root / "reg", [_record("GAP-800", 4, 3, 3, check_id="CHK-800")])
+    target = _target(root / "hit")
+    (target / "vendor").mkdir()
+    (target / "vendor" / "lib.py").write_text("x = 1\n", encoding="utf-8")
+    (target / "radar-baseline.json").write_text(
+        scan_json(scan(load_all(reg), target)), encoding="utf-8")
+    narrowing = ("vendor/**",)
+    decoded = json.loads(scan_json(scan(load_all(reg), target, None, narrowing),
+                                   match="GAP-800"))
+    assert decoded["findings"], "premise: the maximal payload carries at least one finding"
+    assert decoded["match"] == "GAP-800", "liveness: the match filter is echoed"
+    assert decoded["exclude"]["globs"] == list(narrowing), "liveness: the glob is echoed"
+    assert decoded["radar_documents"] == ["radar-baseline.json"], (
+        "liveness: the committed scan document is named")
+    return decoded
+
+
+@pytest.fixture(scope="module")
+def emitted(payload, maximal_payload):
+    """Every key the tool emitted: top level plus per finding, over BOTH payloads.
+
+    The union is the contract's domain: a key a flagged scan emits is a key the tool
+    emits, so the flagless payload alone is too narrow an oracle (iteration 430).
+    """
+    flagless = emitted_keys(payload)
+    conditional = set(maximal_payload) - set(payload)
+    assert len(conditional) == 3, (
+        f"premise: the flagless payload carries none of the three conditional keys and "
+        f"the maximal one carries all three; the difference is {sorted(conditional)}")
+    keys = flagless | emitted_keys(maximal_payload)
     assert keys, "premise: the emitted key census is non-empty"
     return keys
 
@@ -184,8 +228,8 @@ def test_b2_documented_equals_emitted_over_the_committed_document(text, emitted)
     assert documented == emitted
 
 
-def test_b2_the_emitted_census_is_twenty_keys(emitted, payload):
-    top = set(payload.keys())
+def test_b2_the_emitted_census_is_twenty_keys(emitted, payload, maximal_payload):
+    top = set(payload.keys()) | set(maximal_payload.keys())
     per_finding = set(payload["findings"][0].keys())
     shared = top & per_finding
     assert len(shared) == 1, (
@@ -575,9 +619,13 @@ def test_b2_the_below_floor_finding_is_displayed_and_keyed_identically(floor_pay
 
 
 def test_b2_the_documented_list_also_equals_a_below_floor_payloads_keys(
-        text, floor_payload):
-    """Behavior 2 re-measured against a payload that is not the single-finding one."""
-    emitted_now = emitted_keys(floor_payload)
+        text, floor_payload, maximal_payload):
+    """Behavior 2 re-measured against a payload that is not the single-finding one.
+
+    Unioned with the maximal payload's top-level keys (iteration 430): the below-floor
+    payload is flagless, so it cannot supply the conditional keys on its own.
+    """
+    emitted_now = emitted_keys(floor_payload) | set(maximal_payload)
     missing, extra = key_set_defects(documented_keys(text), emitted_now)
     assert (missing, extra) == ([], []), defect_message(missing, extra)
     assert len(emitted_now) == EXPECTED_KEY_COUNT
@@ -774,3 +822,33 @@ def test_b2_the_space_holding_fixture_really_discriminates_the_token_rule(text, 
         "premise: the two readings must report DIFFERENT defects on this fixture")
     assert key_set_defects(spec_tokens, emitted) == ([], [phrase]), (
         "the spec's reading reports the run whole")
+
+
+# ===========================================================================
+# ITERATION 430: the conditional keys. The flagless oracle was blind to them.
+# ===========================================================================
+
+
+def test_b430_a_flagless_only_oracle_sees_exactly_the_three_conditional_keys_as_extra(
+        text, payload, maximal_payload):
+    """Pins WHY the maximal payload exists: without it the three conditional keys the
+    sentence now names read as EXTRA, and the repair that report invites is deleting
+    three correct names from the published contract."""
+    conditional = sorted(set(maximal_payload) - set(payload))
+    assert conditional == sorted("exclude match radar_documents".split()), (
+        f"premise: the conditional top-level keys are the three iteration 430 names; "
+        f"got {conditional}")
+    assert key_set_defects(documented_keys(text), emitted_keys(payload)) == (
+        [], conditional)
+
+
+def test_b430_un_backticking_each_conditional_key_is_reported_as_missing(
+        text, emitted, payload, maximal_payload):
+    """Two-sided over the real document, in memory: each new name is load-bearing."""
+    sentence = enumeration_sentence(text)
+    conditional = sorted(set(maximal_payload) - set(payload))
+    assert len(conditional) == 3, "premise: three conditional keys"
+    for key in conditional:
+        mutated = _swap_sentence(text, sentence.replace("`" + key + "`", key))
+        assert _defects(mutated, emitted) == ([key], []), (
+            f"un-backticking {key} must be reported as MISSING")

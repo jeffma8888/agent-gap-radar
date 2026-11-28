@@ -165,6 +165,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 157 | `scan --exit-code --baseline` reads a baseline written without `--exclude` against a scan that excludes the offending code as "no longer PRESENT", rc 0: the gate passes because the scan stopped reading, not because the code changed | shipped | Iteration 426: a baseline whose recorded exclude globs differ from the scan's is refused like a target mismatch, `baseline exclude mismatch`, exit 2 |
 | 158 | Radar reads its own committed output as target code: a `scan --json` baseline committed inside the target flips an above-floor PRESENT GAP-020 to ABSENT at `radar-baseline.json:<n>` and the gate from rc 1 to rc 0 | shipped | Iteration 427: a file whose bytes are a radar scan document (markdown or `--json`) is left out of every rule, and both documents name it |
 | 159 | PRODUCT.md is 236 k chars, 3.8 k under the 240 k brake `test_iter368` b8 enforces and growing ~527 chars per iteration; 173 of its 198 Done-ledger rows (iter 01..399, 150 k chars) are spent history every planning stage re-reads | shipped | Iteration 428: rows iter 01..399 move byte-for-byte to `PRODUCT_ARCHIVE.md`; the brake drops to 100 k |
+| 160 | `docs/CONSUMER_CONTRACT.md` says every key `scan --json` emits is in its enumeration sentence and a test holds it to EQUALITY, yet `match`, `exclude` and `radar_documents` are missing: the brake reads one flagless payload | shipped | Iteration 430: the sentence names the three conditional keys; the brake also reads a payload carrying all of them |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -209,3 +210,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 427 row 158: `scan` skips radar's own scan documents in the target, so a committed baseline cannot mitigate
 - iter 428 row 159: done-ledger rows iter 01..399 move verbatim to PRODUCT_ARCHIVE.md; PRODUCT.md brake 100 k
 - iter 429 suite-speed: test_iter427 b6 reads the self-scan from the cross-worker cache; `world` scans no self-tree
+- iter 430 row 160: the `scan --json` enumeration names `match`, `exclude`, `radar_documents`; the brake reads them
