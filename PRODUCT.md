@@ -208,3 +208,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 426 row 157: `scan --baseline` refuses a baseline whose `--exclude` globs differ from the scan's, exit 2
 - iter 427 row 158: `scan` skips radar's own scan documents in the target, so a committed baseline cannot mitigate
 - iter 428 row 159: done-ledger rows iter 01..399 move verbatim to PRODUCT_ARCHIVE.md; PRODUCT.md brake 100 k
+- iter 429 suite-speed: test_iter427 b6 reads the self-scan from the cross-worker cache; `world` scans no self-tree

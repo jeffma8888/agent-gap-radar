@@ -26,6 +26,8 @@ import sys
 
 import pytest
 
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
+
 REPO = pathlib.Path(__file__).resolve().parents[1]
 CONTRACT = REPO / "docs" / "CONSUMER_CONTRACT.md"
 
@@ -63,7 +65,13 @@ GIT_ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.inva
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
 
 
+#: Every argv this module hands to a child batch, in order -- the seam the iter-429
+#: brake reads to prove ``world`` runs no repo self-scan (a count, never a timing).
+BATCHED: list[list[str]] = []
+
+
 def _batch(jobs: list[list[str]]) -> list[tuple[int, str, str]]:
+    BATCHED.extend(jobs)
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
     env["PYTHONHASHSEED"] = "0"
@@ -173,8 +181,6 @@ def world(tmp_path_factory):
         "plain_json": _scan(plain, "--json"),
         "renamed_json": _scan(renamed, "--json"),
         "renamed_md": _scan(renamed),
-        "self_json": _scan(REPO, "--json"),
-        "self_md": _scan(REPO),
     }
     for name, st in shapes.items():
         jobs[f"shape_{name}"] = _scan(st, "--json", "--gap", "GAP-020")
@@ -306,13 +312,27 @@ def test_b6_disclosure_is_the_only_difference_from_the_clean_target(world):
     assert list(d) == list(clean)
 
 
-def test_b6_self_scan_carries_no_disclosure(world):
-    r = world["res"]
-    d = json.loads(r["self_json"][1])
-    assert r["self_json"][0] in (0, 1), r["self_json"][2]
+def test_b6_self_scan_carries_no_disclosure():
+    # the flagless self-scans come from the cross-worker cache: one computation per run
+    js, md = selfscan(("--json",)), selfscan(())
+    d = json.loads(js[1])
+    assert js[0] in (0, 1), js[2]
     assert "radar_documents" not in d
     assert [k for k in d if k in FLAGLESS_KEYS] == FLAGLESS_KEYS
-    assert "Radar documents:" not in r["self_md"][1]
+    assert "Radar documents:" not in md[1]
+    for doc in (js[1], md[1]):
+        assert doc.endswith("\n") and not doc.endswith("\n\n"), repr(doc[-20:])
+
+
+def test_iter429_world_runs_no_self_scan(world):
+    # iter 429: the repo self-scans live in the cross-worker `_selfscan` cache, so a
+    # per-worker `world` copy must target only its own scratch trees, never REPO.
+    base = world["t"].parent.resolve()
+    scans = [job for job in BATCHED if job[:1] == ["scan"]]
+    assert len(scans) >= 3 + 13 + len(NEGATIVES) + len(POSITIVES) + 1, len(scans)
+    targets = {pathlib.Path(job[1]).resolve() for job in scans}
+    assert REPO not in targets
+    assert all(t.is_relative_to(base) for t in targets), sorted(map(str, targets))
 
 
 # -- 7: --exclude interplay --

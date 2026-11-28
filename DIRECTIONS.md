@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-429
+    lenses: unknown
+    - Candidate A1 -- Retire roadmap rows 64 and 70 (iters 368 and 428 did the split they ask for) and archive the Notes of malformed shipped rows 108/109/134: PRODUCT.md drops 86,285 -> ~77,000 chars
+    - Candidate A2 -- Collapse `file_cache_scope`'s five lockstep stacks into one stack of a `_ScanFrame` record (re-proposal of iter-428 B3)
+    - Candidate A3 -- Six hand-rolled `json.loads(path.read_text())` sites in `tools/` become calls to the one `registry.read_json_file` door (closes row 129)
+    - Candidate B1 -- test_iter427's module fixture `world` is computed once per WORKER, about 7 times per run, and each copy pays two fresh self-scans. Serve its self-scans from `_selfscan`, and share or slim the rest
+    - Candidate B2 -- 77 fresh full self-scans per suite run (871 worker-s, about 47% of suite CPU) bypass the cross-worker cache; route the plain readers through `_selfscan` (re-proposal of iter-423 B2)
+    - Candidate B3 -- test_iter394 b5 rebuilds and re-scans a frozen pre-change tree on every run: 12 shards, each about 5.2 s solo and 12-13.4 s under load. Cut the git materialisation and the frozen half (re-proposal of iter-423 B1)
+    winner: B1
+    ship: pending (not yet decided)
   iter-428
     lenses: simplification-and-deletion (HEAD `a240466`, clean tree)
     - Candidate A1 -- radar reads its own prd.json hand-off as target code: the declared consumer's default `<repo>/prd.json` closes the gap it orders built, at `prd.json:88`, before any code is written
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- One `tests/_cli.py::run(*argv) -> (rc, out, err)` replaces 57 hand-copied in-process `_run` helpers that disagree about SystemExit (re-proposal of iter-422 B3; the copy count has nearly doubled)
     - Candidate B3 -- Collapse checks.py's five lockstep scan-frame stacks into ONE stack of a `_ScanFrame` record
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED fc05fff
   iter-427
     lenses: unknown
     - Candidate A1 -- `scan --exclude` refuses a glob that cannot match a repo-relative path by its shape (`./x/**`, `/x/**`, an absolute path, a trailing `/`, a `..` segment, a control character), instead of printing "Excluded: ... 0 files" and scanning the code the user meant to leave out
@@ -2277,4 +2287,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-228 scouted iterations
+229 scouted iterations
