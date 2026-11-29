@@ -80,22 +80,26 @@ UNTYPED_DOT = _Untyped(".")
 def _register_arg(path_arg: str) -> str | pathlib.Path:
     """The register location a verb reads: the argument as given -- unless it was
     not typed, a bundled copy exists, `./gaps/` is not a directory and the current
-    directory is not itself a register (holds no `GAP-*.json`).
+    directory is not itself a register: none of its entries passes
+    `registry.looks_like_record`, the loader's own casefolded record-name rule, so
+    a `gap-1.json` or a near-miss `GAP-1.JSON` keeps the cwd local (read or refused).
 
     The bundle is probed FIRST so a source checkout (no bundle) never stats the
     cwd here at all. The cwd probes are guarded: an unanswerable probe (EACCES)
     falls back to the argument as given, so `_resolve` raises its own pinned
     `unreadable` refusal rather than a traceback escaping -- never a guess that
     would silently swap in the bundled records. `os.listdir` rather than
-    `Path.glob`, because `glob` swallows a directory-level `OSError`.
+    `Path.glob`, because `glob` swallows a directory-level `OSError`. The
+    `registry` import is local per the module's import invariant, and is reached
+    only once a bundle exists.
     """
     if path_arg is not UNTYPED_DOT or not BUNDLED_REGISTER.is_dir():
         return path_arg
     try:
         if pathlib.Path("gaps").is_dir():
             return path_arg
-        if any(n.startswith("GAP-") and n.endswith(".json")
-               for n in os.listdir(".")):
+        from .registry import looks_like_record
+        if any(looks_like_record(n) for n in os.listdir(".")):
             return path_arg
     except OSError:
         return path_arg

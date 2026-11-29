@@ -125,8 +125,20 @@ def _is_near_miss(name: str) -> bool:
     its odd spelling: guessing which of `x.json` and `x.json.bak` is the real record is
     exactly the call a curator, not the loader, must make.
     """
+    return looks_like_record(name) and not name.endswith(".json")
+
+
+def looks_like_record(name: str) -> bool:
+    """True when `name` says "gap record": a loadable record OR a near-miss of one.
+
+    Casefolded, the name starts `gap-` and contains `.json`. This is the ONE spelling
+    of the record-name rule: `_is_near_miss` is this minus the exact `.json` ending,
+    and the CLI's no-path cwd probe asks this same question. A second, case-sensitive
+    dialect there once let a cwd holding only `gap-020-lower.json` or `GAP-020-x.JSON`
+    be silently swapped for the bundled register instead of read or refused locally.
+    """
     folded = name.casefold()
-    return folded.startswith("gap-") and ".json" in folded and not name.endswith(".json")
+    return folded.startswith("gap-") and ".json" in folded
 
 
 def _near_miss_problem(name: str) -> Problem:

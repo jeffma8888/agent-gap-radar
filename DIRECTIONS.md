@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-435
+    lenses: simplification-and-deletion (HEAD `1dbc1e2`, clean tree), performance-and-throughput (HEAD `1dbc1e2`, clean tree)
+    - Candidate A1 -- OPERATOR PIN (2026-11-29): the no-path cwd probe and the loader's near-miss rule share ONE casefolded predicate, so `gap-*.json` / `GAP-*.JSON` cwds are never swapped for the bundle
+    - Candidate A2 -- Roadmap paydown through the EXISTING iter368 pointer archive: move the 3 malformed shipped rows' notes (108, 109, 134), delete the special case the brake carries for them, and retire duplicate row 64
+    - Candidate A3 -- Collapse checks.py's five lockstep scan-frame stacks into ONE `_ScanFrame` stack
+    - Candidate B1 -- OPERATOR PIN (2026-11-29): the no-path cwd probe uses the loader's casefolded `gap-` + `.json` rule, so a local register is never silently swapped for the bundle
+    - Candidate B2 -- test_iter433's register-wide `sweep` fixture: 88 s / 82 CPU-s -> 17 s / 36 CPU-s per build, built ONCE per run instead of per worker
+    - Candidate B3 -- One cross-worker build for the other expensive module fixtures: iter427 `world` is built 10 times per run, iter421 `all_json` 4 times, iter420 3 times
+    winner: A1
+    ship: pending (not yet decided)
   iter-434
     lenses: unknown
     - Candidate A1 -- The installed `radar` ships the register: the built wheel holds 0 of 120 records, so an installed `radar scan .` applies 0 records and exits rc 0 (re-proposal of iter-398 A2)
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- One strict-JSON shape door for radar's own output: `is_scan_document` and `is_prd_document` share the prefilter/strict-parse ladder, and the one-call wrapper `is_radar_document` goes
     - Candidate B3 -- Retire roadmap rows 64 and 70 (the index/archive split they ask for has shipped twice), and archive the three malformed shipped rows that evade the notes-archive brake
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 1dbc1e2
   iter-433
     lenses: unknown
     - Candidate A1 -- A `#` comment line in code mitigates a gap: radar's OWN `scan . --gap GAP-009 --exit-code` exits 0 ("positively mitigated") only because the comment documenting the CHK-009 fail-open spells `importlib.reload`
@@ -2337,4 +2347,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-234 scouted iterations
+235 scouted iterations
