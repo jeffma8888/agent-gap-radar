@@ -168,6 +168,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 160 | `docs/CONSUMER_CONTRACT.md` says every key `scan --json` emits is in its enumeration sentence and a test holds it to EQUALITY, yet `match`, `exclude` and `radar_documents` are missing: the brake reads one flagless payload | shipped | Iteration 430: the sentence names the three conditional keys; the brake also reads a payload carrying all of them |
 | 161 | A mitigation found in PROSE closes the gap: a README saying the repo does NOT yet commit a `uv.lock` turns an above-floor PRESENT GAP-020 into ABSENT at `README.md:<n>`, and `scan --exit-code` from rc 1 to rc 0 | shipped | Iteration 432: a prose file (`.md`, `.markdown`, `.rst`, `.adoc`) reached through a glob that does not name its kind may not mitigate; `**/*.md` still can |
 | 162 | Radar reads the build loop's own hand-off as target code: a `scan --prd` output committed as `prd.json` flips GAP-020 from an above-floor PRESENT to ABSENT at `prd.json:<n>` and `scan --gap GAP-020 --exit-code` from rc 1 to rc 0 before any code is written (32 of 114 fixtured records move off rc 1) | shipped | Iteration 433: a file whose bytes are a radar prd (the five published prd keys, `sourceGap.id` a gap id) is left out of every rule like a scan document, and both documents name it |
+| 163 | The built wheel ships 0 of 120 records: an installed `radar scan .` run from the user's own repo applies 0 records at rc 0, `show GAP-020` says `no such gap`, and no README recipe works without a second checkout of this repo | shipped | Iteration 434: the wheel bundles `gaps/` as `agent_gap_radar/_register`; with no register path typed and no `./gaps/`, every register verb reads that copy |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -216,3 +217,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 431 hotfix 430: the BROKEN was a load-cap timeout; slowest self-scan tests read the cross-worker cache
 - iter 432 row 161: prose swept in by a wildcard glob cannot mitigate a gap; a glob naming `*.md` still can
 - iter 433 row 162: `scan` skips radar's own prd hand-off in the target, so a committed `prd.json` cannot mitigate
+- iter 434 row 163: the wheel bundles the register; with no path typed and no `./gaps/`, radar reads that copy

@@ -53,6 +53,8 @@ uv run radar scan ../my-service --gaps gaps --name my-service --json > baseline.
 
 In CI the runner names the checkout's directory (`app`, `workspace`), which is why the last line above pins the same `--name my-service` on both runs: the gate then compares the name you chose rather than the directory's, and a different name is still refused.
 
+An installed radar (for example through uv tool install or pip install) carries a bundled copy of the register it was built with, so it works from inside your own repository with no checkout of this one: when no register path is given and the current directory has no gaps/ directory, every register verb (validate, list, report, show, prd, and scan without --gaps) reads that bundled copy. A typed path, including a typed `.`, a local gaps/ directory, even an empty one, and a current directory that is itself a register (it holds a `GAP-*.json` record) always take precedence over it.
+
 ## Documents in this repo
 
 The other tracked Markdown documents carry the parts of this project the README only points at. The Provenance column is the part to read before typing: some of these are written by the build loop, so a hand edit there is lost on its next pass.

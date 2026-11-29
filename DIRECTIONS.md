@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-434
+    lenses: unknown
+    - Candidate A1 -- The installed `radar` ships the register: the built wheel holds 0 of 120 records, so an installed `radar scan .` applies 0 records and exits rc 0 (re-proposal of iter-398 A2)
+    - Candidate A2 -- From a directory with no register, five refusal doors give a FALSE reason, and the one honest door never names `--gaps`
+    - Candidate A3 -- radar becomes the first real consumer of its own CI gate: commit a self-scan `--baseline` and gate the suite on `scan . --exit-code --baseline`
+    - Candidate B1 -- One "swept-in file" filter replaces the twin lockfile and prose filters that iter 432 copied side by side in checks.py
+    - Candidate B2 -- One strict-JSON shape door for radar's own output: `is_scan_document` and `is_prd_document` share the prefilter/strict-parse ladder, and the one-call wrapper `is_radar_document` goes
+    - Candidate B3 -- Retire roadmap rows 64 and 70 (the index/archive split they ask for has shipped twice), and archive the three malformed shipped rows that evade the notes-archive brake
+    winner: A1
+    ship: pending (not yet decided)
   iter-433
     lenses: unknown
     - Candidate A1 -- A `#` comment line in code mitigates a gap: radar's OWN `scan . --gap GAP-009 --exit-code` exits 0 ("positively mitigated") only because the comment documenting the CHK-009 fail-open spells `importlib.reload`
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- `scan --exclude ... --prd` hands the loop a prd that never records its scan domain, so the closure re-scan it implies reads the excluded vendored tree and exits rc 0 with zero code written; carry the domain under the scan-only `finding` key
     - Candidate B3 -- A scan-driven loop has no "next gap" door: `prd --after` on a finished `scan --prd` hand-off returns the REGISTER's top gap (GAP-041, NOT_APPLICABLE on that target), not the target's next PRESENT (GAP-027); `scan T --prd --after FILE` closes the round trip
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 905ffb8
   iter-432
     lenses: new-capability (HEAD `3418058`, clean tree), hardening/DX (HEAD `3418058`, clean tree)
     - Candidate A1 -- `radar scan <T> --closes PRD.json`: gate on the prd's own `sourceGap.check.closure.verdict`, so "the loop deleted the code" stops exiting the same as "the loop fixed it"
@@ -2327,4 +2337,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-233 scouted iterations
+234 scouted iterations

@@ -20,6 +20,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_gap_radar"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"gaps" = "agent_gap_radar/_register"
+
 [tool.pytest.ini_options]
 addopts = "-q -n auto --dist worksteal"
 filterwarnings = ["error"]

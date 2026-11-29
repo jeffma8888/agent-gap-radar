@@ -61,7 +61,48 @@ def _status_list(statuses: tuple[str, ...]) -> str:
     return ", ".join(f"`{s}`" for s in statuses) if statuses else "(none)"
 
 
-def _resolve(path_arg: str) -> pathlib.Path:
+#: The register copy a built wheel carries (`pyproject.toml` force-includes
+#: `gaps/` here). It exists ONLY inside an installed wheel, never in the source
+#: tree, so a checkout resolves exactly as it always has.
+BUNDLED_REGISTER = pathlib.Path(__file__).parent / "_register"
+
+
+class _Untyped(str):
+    """The parser's `.` default, told apart by identity from a typed `.`."""
+
+
+#: The register-location default every register verb's parser carries. It EQUALS
+#: `"."`, so the published defaults are unchanged; only `_register_arg` asks
+#: whether the caller typed it.
+UNTYPED_DOT = _Untyped(".")
+
+
+def _register_arg(path_arg: str) -> str | pathlib.Path:
+    """The register location a verb reads: the argument as given -- unless it was
+    not typed, a bundled copy exists, `./gaps/` is not a directory and the current
+    directory is not itself a register (holds no `GAP-*.json`).
+
+    The bundle is probed FIRST so a source checkout (no bundle) never stats the
+    cwd here at all. The cwd probes are guarded: an unanswerable probe (EACCES)
+    falls back to the argument as given, so `_resolve` raises its own pinned
+    `unreadable` refusal rather than a traceback escaping -- never a guess that
+    would silently swap in the bundled records. `os.listdir` rather than
+    `Path.glob`, because `glob` swallows a directory-level `OSError`.
+    """
+    if path_arg is not UNTYPED_DOT or not BUNDLED_REGISTER.is_dir():
+        return path_arg
+    try:
+        if pathlib.Path("gaps").is_dir():
+            return path_arg
+        if any(n.startswith("GAP-") and n.endswith(".json")
+               for n in os.listdir(".")):
+            return path_arg
+    except OSError:
+        return path_arg
+    return BUNDLED_REGISTER
+
+
+def _resolve(path_arg: str | pathlib.Path) -> pathlib.Path:
     """Accept either a repo root (containing gaps/) or the gaps dir itself.
 
     Local import per the module's import invariant: this is only ever reached
@@ -637,7 +678,7 @@ def build_parser() -> argparse.ArgumentParser:
         ("report", "Full ranked radar report (markdown)."),
     ]:
         p = sub.add_parser(name, help=help_text)
-        p.add_argument("path", nargs="?", default=".")
+        p.add_argument("path", nargs="?", default=UNTYPED_DOT)
         if name in ("list", "report"):
             p.add_argument("--floor", type=int, default=2,
                            help="confidence floor for the ranking (default 2)")
@@ -663,13 +704,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_show = sub.add_parser("show", help="Full brief for one gap (markdown).")
     p_show.add_argument("gap_id")
-    p_show.add_argument("path", nargs="?", default=".")
+    p_show.add_argument("path", nargs="?", default=UNTYPED_DOT)
     p_show.add_argument("--json", action="store_true",
                         help="emit the full gap brief as a stable object "
                              "for a machine consumer")
 
     p_prd = sub.add_parser("prd", help="Emit a build-loop prd.json for one gap.")
-    p_prd.add_argument("path", nargs="?", default=".")
+    p_prd.add_argument("path", nargs="?", default=UNTYPED_DOT)
     p_prd.add_argument("--gap", dest="gap_id", default=None,
                        help="gap id (default: the top-ranked gap)")
     # The floor the top-ranked selection applies, adjustable here since iteration 294
@@ -720,7 +761,7 @@ def build_parser() -> argparse.ArgumentParser:
         "scan", help="Apply the register's checks to a target repo or service.",
         formatter_class=WholeWordHelpFormatter)
     p_scan.add_argument("target", help="path to the repository/service to inspect")
-    p_scan.add_argument("--gaps", default=".",
+    p_scan.add_argument("--gaps", default=UNTYPED_DOT,
                         help="register location (default: current dir)")
     p_scan.add_argument("--layer", default=None, metavar="L",
                         help="layer to narrow the scanned register to; one "
@@ -1133,7 +1174,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             # `_resolve` is INSIDE the guard because it, too, can refuse in this
             # vocabulary: an unreadable argument makes the nested-`gaps/` probe
             # unanswerable, and that refusal must reach `_fail`, not a traceback.
-            directory = _resolve(args.gaps)
+            directory = _resolve(_register_arg(args.gaps))
             # Load and narrow inside ONE guard, because both halves refuse in the
             # same published vocabulary and the narrowing's own miss (`no such gap`)
             # is a `RegistryError` for exactly that reason. Narrowing here, before
@@ -1389,7 +1430,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
     try:
         # Inside the guard for the same reason as `scan`'s: `_resolve` refuses an
         # unreadable argument with a `RegistryError`, which `except` below publishes.
-        directory = _resolve(args.path)
+        directory = _resolve(_register_arg(args.path))
 
         if args.command == "show":
             gap = load_one(directory, args.gap_id)
