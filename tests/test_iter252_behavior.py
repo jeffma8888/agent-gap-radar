@@ -726,7 +726,9 @@ def test_b7_the_render_is_a_function_of_the_rule_dict_alone(
 #: re-baseline of it is visible from THIS module too.  Behavior 9 names the `--json`
 #: pin as the ONE that may move, and its HEAD value, so a second silent re-baseline is
 #: a red test rather than an invisible one.
-MARKDOWN_PIN = (25116, "7dc7c366b3575024ca75a37db24547b9b985128457e3b91f42a3517fdd38a966")
+#: Re-baselined by iteration 432, whose prose filter (a `.md` file swept in by `**/*`
+#: may not mitigate) moved GAP-020/049/109 locators in the frozen tree's markdown scan.
+MARKDOWN_PIN = (25180, "af0bdcbbf362186ceb2b9231fab28bad51b79111ecc063fa7f65407ea10ceb8c")
 JSON_PIN_AT_HEAD = (129742, "36cb0e856bea0b29acc2ca3425c45d070fd1dc5aa94c8ccef8f74692bddfa838")
 
 

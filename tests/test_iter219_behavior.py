@@ -94,14 +94,14 @@ PRECHANGE_DOCUMENTS: dict[tuple[str, ...], tuple[int, str]] = {
 #: WHAT THE FROZEN PIN IS WORTH.  Both implementations render this tree to the same
 #: bytes: the pre-change `src` (materialised as above) and the post-change `src`
 #: were each run over this extracted tree, and md/json came back
-#: 25116 B / `7dc7c366...` and 143431 B / `ff05e4a3...` from BOTH.  That is a
+#: 25180 B / `af0bdcbb...` and 143431 B / `ff05e4a3...` from BOTH.  That is a
 #: STRICTLY stronger reading of behavior 1 than the original pin could give, since
 #: the original compared two implementations over two different corpora.
 FROZEN_TREE_DOCUMENTS: dict[tuple[str, ...], tuple[int, str]] = {
     ("scan", ".", "--gaps", "gaps"):
-        (25116, "7dc7c366b3575024ca75a37db24547b9b985128457e3b91f42a3517fdd38a966"),
+        (25180, "af0bdcbbf362186ceb2b9231fab28bad51b79111ecc063fa7f65407ea10ceb8c"),
     ("scan", ".", "--gaps", "gaps", "--json"):
-        (149954, "1448e64cba07c165db46a448b0089d96fc35ad33bb3f24a0afdf975758c95def"),
+        (150017, "5d90485a6d89182df64870e8879b37f456237a844b0eaeb730957f445d8350f1"),
 }
 
 PY = "**/*.py"

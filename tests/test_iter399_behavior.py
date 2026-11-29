@@ -178,6 +178,17 @@ for argv in jobs:
 print(json.dumps({"file": agent_gap_radar.__file__, "res": res}))
 """
 
+#: `_CLI_DRIVER` with iteration 432's prose filter neutralised. That filter (a `.md`
+#: file swept in by `**/*` may not mitigate) is a deliberate scan-semantics change
+#: AFTER `BASE_SHA`, so the self-scan claim here -- the iter-399 prefilter moved no
+#: byte -- is checked with it switched off. On `BASE_SHA`'s extract, which has no
+#: such constant, the assignment is inert, so both arms run the same driver.
+_CLI_DRIVER_PRE432 = _CLI_DRIVER.replace(
+    "from agent_gap_radar.cli import main\n",
+    "from agent_gap_radar.cli import main\n"
+    "from agent_gap_radar import checks\n"
+    "checks.PROSE_SUFFIXES = frozenset()\n", 1)
+
 
 @pytest.fixture(scope="module")
 def head_src(tmp_path_factory) -> pathlib.Path:
@@ -448,7 +459,8 @@ def test_b11_the_spec_named_lookahead_pattern_is_still_unprovable():
                          ids=["markdown", "json", "prd"])
 def test_b12_self_scan_stdout_and_exit_code_match_head(head_src, flags):
     jobs = [["scan", str(REPO), "--gaps", str(GAPS), *flags]]
-    head, work = _both(head_src, _CLI_DRIVER, jobs)
+    assert _CLI_DRIVER_PRE432 != _CLI_DRIVER
+    head, work = _both(head_src, _CLI_DRIVER_PRE432, jobs)
     (h_code, h_out, _), = head["res"]
     (w_code, w_out, w_err), = work["res"]
     assert w_code == h_code

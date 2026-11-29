@@ -289,7 +289,14 @@ def test_b5_near_shapes_are_not_recognised_and_still_scanned(world, name):
     assert "radar_documents" not in d
     assert list(d) == FLAGLESS_KEYS
     f = _f(d, "GAP-020")
-    # the near-shape file is read like any other: its prose still mitigates
+    if rel.endswith(".md"):
+        # Iteration 432: the near-shape file is still read like any other, but it is
+        # PROSE reached through GAP-020's `**/*` mitigation glob, so it may no longer
+        # mitigate -- a document naming a control is not the control.
+        assert f["verdict"] != "ABSENT", f
+        assert not any(l.startswith(rel) for l in f["locations"]), f["locations"]
+        return
+    # the near-shape data file is read like any other: its text still mitigates
     assert f["verdict"] == "ABSENT", f
     assert any(l.startswith(rel) for l in f["locations"]), f["locations"]
 

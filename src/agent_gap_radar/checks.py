@@ -247,6 +247,41 @@ def _drop_wildcard_lockfiles(target: pathlib.Path, files: list[pathlib.Path],
     return kept
 
 
+#: Prose suffixes, lower-cased. A README or roadmap that NAMES a control is what
+#: a project WITHOUT that control writes ("we do not commit a uv.lock yet"), so
+#: prose reached through a glob that asked for no file kind is the CHK-009
+#: test-file fail-open again: measured on GAP-020's `bad` fixture plus one such
+#: README line, PRESENT rc 1 became ABSENT at `README.md:3`, rc 0. `.txt` is
+#: deliberately absent: `requirements.txt` is dependency data, not prose.
+PROSE_SUFFIXES = frozenset({".md", ".markdown", ".rst", ".adoc"})
+
+
+def _names_kind(glob: str, suffix: str) -> bool:
+    """True if the glob's last `/` segment ends in this suffix (`*.md`, `README.md`)."""
+    return glob.rsplit("/", 1)[-1].lower().endswith(suffix)
+
+
+def _drop_wildcard_prose(target: pathlib.Path, files: list[pathlib.Path],
+                         globs: list[str]) -> list[pathlib.Path]:
+    """`files` minus every prose file that no glob of the rule asks for by kind.
+
+    Judged PER GLOB, exactly as `_drop_wildcard_lockfiles` is: a prose file stays
+    only if some glob both names its suffix and matches it, so `**/*.md` keeps
+    every markdown file it asked for and `**/*` keeps none it swept in.
+    """
+    kept: list[pathlib.Path] = []
+    for path in files:
+        suffix = path.suffix.lower()
+        if suffix not in PROSE_SUFFIXES:
+            kept.append(path)
+            continue
+        asked = [glob for glob in globs if _names_kind(glob, suffix)]
+        rel = _relative_posix(target, path)
+        if asked and _match_globs(target, [rel], asked, False):
+            kept.append(path)
+    return kept
+
+
 #: Regex metacharacters that carry no glob meaning and must be escaped.
 _GLOB_META = ".^$+{}()|[]\\"
 
@@ -1061,7 +1096,8 @@ def _rule_domain(rule: dict, target: pathlib.Path,
         # runs, so it may neither mitigate nor exhibit: dropped for EVERY rule.
         files = [path for path in files if path not in _SKIP_STACK[-1]]
     if exclude_tests or rule.get("kind") == "content_absent":
-        return _drop_wildcard_lockfiles(target, files, rule["globs"])
+        files = _drop_wildcard_lockfiles(target, files, rule["globs"])
+        return _drop_wildcard_prose(target, files, rule["globs"])
     return files
 
 

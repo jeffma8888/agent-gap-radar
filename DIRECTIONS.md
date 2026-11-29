@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-432
+    lenses: new-capability (HEAD `3418058`, clean tree), hardening/DX (HEAD `3418058`, clean tree)
+    - Candidate A1 -- `radar scan <T> --closes PRD.json`: gate on the prd's own `sourceGap.check.closure.verdict`, so "the loop deleted the code" stops exiting the same as "the loop fixed it"
+    - Candidate A2 -- `radar list --void DOC [--json]` (and the same flag on `report`): a register-wide retraction what-if, re-deriving every record's confidence with one source document voided
+    - Candidate A3 -- `radar show GAP-X [--floor N] [--json]` carries the derived `needs` prescription, so the per-gap brief tells a researcher which source class would promote the record
+    - Candidate B1 -- A mitigation found in PROSE closes the gap: a README line saying "we do NOT commit a uv.lock yet" turns an above-floor PRESENT GAP-020 into ABSENT, and `--exit-code` goes from rc 1 to rc 0
+    - Candidate B2 -- A tracked file missing from disk (sparse or partial CI checkout) is silently dropped: an above-floor PRESENT becomes NOT_APPLICABLE and `--exit-code` goes from rc 1 to rc 0 with no disclosure
+    - Candidate B3 -- The README's published re-derivation commands crash as typed: `python3 tools/{verify_quotes,scan_cost}.py` (README:150, 156) and `python3 tools/promote.py` exit rc 1 with `ModuleNotFoundError: pydantic`; publish them as `uv run python ...` and pin every documented `tools/` command with a test
+    winner: B1
+    ship: pending (not yet decided)
   iter-431
     lenses: narrative-and-docs (HEAD `e109964`, clean tree), new-capability (HEAD `e109964`, clean tree)
     - Candidate A1 -- OPERATOR HOTFIX 431: the iter-430 BROKEN is settled as a timeout (measured green on a fresh clone); next, cut the slowest redundant self-scan work so the suite fits well inside 480 s under load
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- `radar scan <T> --closes PRD.json`: the first door that reads a prd's own `closure.verdict`, so "the loop fixed the gap" stops exiting the same as "the loop deleted the code"
     - Candidate B3 -- `radar show GAP-X [--floor N] [--json]` carries the derived `needs` prescription, so the per-gap brief a researcher opens tells them which source class would promote the record
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 3418058
   iter-430
     lenses: unknown
     - Candidate A1 -- The "fast path stubbed vs live gives the same self-scan bytes" oracle runs twice, in iter364 b10 and iter370 b9: 6 fresh in-process self-scans and about 83 CPU-s for one claim. Keep one stub arm and serve the live arm from `_selfscan`
@@ -2307,4 +2317,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-231 scouted iterations
+232 scouted iterations

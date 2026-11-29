@@ -430,6 +430,10 @@ diagnosis below is kept verbatim because the reasoning is the durable part.**
    A dependency lockfile (`package-lock.json`, `uv.lock` and the like) reached by
    a wildcard glob is likewise never mitigation evidence and is never read by a
    `content_absent` rule, unless the glob names the file literally.
+   Prose (`.md`, `.markdown`, `.rst`, `.adoc`, any case) reached by a glob that
+   does not name that suffix is likewise never mitigation evidence and is never
+   read by a `content_absent` rule, because a README that names a missing
+   control is what a project without it writes; `**/*.md` still admits it.
    **FIXED structurally, not per-check:** `mitigated_when` is now always
    evaluated with test paths excluded, and the flag propagates through every
    nested combinator, so a future research candidate cannot reintroduce it. The

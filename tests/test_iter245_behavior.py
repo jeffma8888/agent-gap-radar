@@ -253,11 +253,17 @@ OLD_JSON_PIN_TOKENS = (b"129742", b"36cb0e85", b"50218", b"0a6abac4")
 #: same four clauses apply: its line may move in place, and its old tokens must be gone.
 OLD_REPORT_PIN_TOKENS = (b"39022", b"be4bd4e9")
 
-#: Every token whose line a later iteration may move, by declaration.
-FREED_PIN_TOKENS = OLD_JSON_PIN_TOKENS + OLD_REPORT_PIN_TOKENS
+#: The markdown scan pin, freed by iteration 432, whose prose filter (a `.md` file swept
+#: in by `**/*` may not mitigate) moved three locator lists of the frozen tree's scan.
+#: Same four clauses: its lines may move in place, and its old tokens must be gone.
+OLD_MD_PIN_TOKENS = (b"25116", b"7dc7c366")
 
-#: The markdown document's pin, which no iteration since has had cause to move.
-MD_PIN_TOKENS = (b"25116", b"7dc7c366")
+#: Every token whose line a later iteration may move, by declaration.
+FREED_PIN_TOKENS = OLD_JSON_PIN_TOKENS + OLD_REPORT_PIN_TOKENS + OLD_MD_PIN_TOKENS
+
+#: The markdown pin's NEW tokens, each paired with the old token whose line it took:
+#: a re-baseline in place, so the new value sits exactly where the old one sat.
+MD_PIN_TOKENS = ((b"25116", b"25180"), (b"7dc7c366", b"af0bdcbb"))
 
 
 def _blob_at_prechange(rel: str) -> bytes:
@@ -299,7 +305,8 @@ def test_b7_the_committed_pins_this_iteration_leans_on_are_unedited(rel: str):
 
 def test_b7_the_scan_digest_pin_module_moved_at_most_its_json_pin():
     """`DIGEST_PIN` may re-baseline its `--json` pin (and, from iteration 401, its
-    `report gaps` pin) and NOTHING else, ever.
+    `report gaps` pin, and from iteration 432, in place, its markdown scan pin) and
+    NOTHING else, ever.
 
     The guarantee whole-file equality bought -- an invisible re-baseline reds the
     suite -- is kept, narrowed to the one expectation that is allowed to move, so
@@ -313,12 +320,13 @@ def test_b7_the_scan_digest_pin_module_moved_at_most_its_json_pin():
        must be COMPLETE -- the module cannot state two values for one pin, which is
        precisely what a value line edited without its explanatory comment leaves
        behind.
-    4. The MARKDOWN pin's tokens still appear on exactly the same lines: `--json` is
-       the only surface whose bytes this rule frees, and re-baselining the markdown
-       document would drop its length or digest from the line that spells it.  Line
-       INDICES rather than whole moved lines, because the module carries one comment
-       that abbreviates BOTH pins, so "a moved line may not mention markdown" would
-       forbid the very comment clause 3 exists to force into agreement.
+    4. The MARKDOWN pin's NEW tokens appear on exactly the lines its old ones held:
+       iteration 432 freed that pin by declaration, IN PLACE, so a re-baseline that
+       dropped its length or digest from the line that spells it, or spelled it on a
+       new line, is red.  Line INDICES rather than whole moved lines, because the
+       module carries one comment that abbreviates BOTH pins, so "a moved line may
+       not mention markdown" would forbid the very comment clause 3 exists to force
+       into agreement.
     """
     before = _blob_at_prechange(DIGEST_PIN).splitlines(keepends=True)
     after = (REPO / DIGEST_PIN).read_bytes().splitlines(keepends=True)
@@ -339,13 +347,13 @@ def test_b7_the_scan_digest_pin_module_moved_at_most_its_json_pin():
             "somewhere, so the re-baseline is incomplete and the module now states "
             "two values for one document")
 
-    for token in MD_PIN_TOKENS:
-        was = [i for i, line in enumerate(before) if token in line]
+    for old, token in MD_PIN_TOKENS:
+        was = [i for i, line in enumerate(before) if old in line]
         now = [i for i, line in enumerate(after) if token in line]
         assert was and was == now, (
-            f"the MARKDOWN pin token {token!r} appears on lines {was} at "
-            f"{PRECHANGE_COMMIT} and {now} now; this rule frees the `--json` bytes "
-            "only, and a markdown re-baseline would drop the token from its line")
+            f"the MARKDOWN pin token {old!r} sat on lines {was} at "
+            f"{PRECHANGE_COMMIT} and its iteration-432 value {token!r} sits on {now} "
+            "now; the markdown re-baseline must be made in place, line for line")
 
 
 @pytest.mark.parametrize(("pattern", "why"), [
