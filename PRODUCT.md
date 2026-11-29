@@ -167,6 +167,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 159 | PRODUCT.md is 236 k chars, 3.8 k under the 240 k brake `test_iter368` b8 enforces and growing ~527 chars per iteration; 173 of its 198 Done-ledger rows (iter 01..399, 150 k chars) are spent history every planning stage re-reads | shipped | Iteration 428: rows iter 01..399 move byte-for-byte to `PRODUCT_ARCHIVE.md`; the brake drops to 100 k |
 | 160 | `docs/CONSUMER_CONTRACT.md` says every key `scan --json` emits is in its enumeration sentence and a test holds it to EQUALITY, yet `match`, `exclude` and `radar_documents` are missing: the brake reads one flagless payload | shipped | Iteration 430: the sentence names the three conditional keys; the brake also reads a payload carrying all of them |
 | 161 | A mitigation found in PROSE closes the gap: a README saying the repo does NOT yet commit a `uv.lock` turns an above-floor PRESENT GAP-020 into ABSENT at `README.md:<n>`, and `scan --exit-code` from rc 1 to rc 0 | shipped | Iteration 432: a prose file (`.md`, `.markdown`, `.rst`, `.adoc`) reached through a glob that does not name its kind may not mitigate; `**/*.md` still can |
+| 162 | Radar reads the build loop's own hand-off as target code: a `scan --prd` output committed as `prd.json` flips GAP-020 from an above-floor PRESENT to ABSENT at `prd.json:<n>` and `scan --gap GAP-020 --exit-code` from rc 1 to rc 0 before any code is written (32 of 114 fixtured records move off rc 1) | shipped | Iteration 433: a file whose bytes are a radar prd (the five published prd keys, `sourceGap.id` a gap id) is left out of every rule like a scan document, and both documents name it |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -214,3 +215,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 430 row 160: the `scan --json` enumeration names `match`, `exclude`, `radar_documents`; the brake reads them
 - iter 431 hotfix 430: the BROKEN was a load-cap timeout; slowest self-scan tests read the cross-worker cache
 - iter 432 row 161: prose swept in by a wildcard glob cannot mitigate a gap; a glob naming `*.md` still can
+- iter 433 row 162: `scan` skips radar's own prd hand-off in the target, so a committed `prd.json` cannot mitigate

@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict
 from .checks import (CheckOutcome, LocationNote, UNKNOWN_MEANING, Verdict,
                      _read, _relative_posix, _skip_in_scope, file_cache_scope,
                      iter_files, read_cache_scope, run_check)
-from .models import Gap
+from .models import GAP_ID_RE, Gap
 from .registry import NotARegularFile, RegistryError, read_json_file
 from .render import document, json_document, table
 from .scoring import CONFIDENCE_FLOOR_DEFAULT, confidence, priority
@@ -730,15 +730,47 @@ def is_scan_document(path: pathlib.Path, text: str) -> bool:
     return isinstance(parsed, dict) and _SCAN_JSON_KEYS <= parsed.keys()
 
 
+#: Keys every prd document carries, `radar prd` and `scan --prd` alike (`prd_for`).
+_PRD_KEYS = frozenset({"project", "branchName", "description", "sourceGap", "stories"})
+
+
+def is_prd_document(path: pathlib.Path, text: str) -> bool:
+    """True if `text` is a prd hand-off radar wrote (`radar prd` or `scan --prd`).
+
+    By SHAPE, like `is_scan_document`: a JSON object holding every key `prd_for`
+    always writes whose `sourceGap.id` is a register gap id. A loop commits its
+    hand-off into the target it builds, and the hand-off quotes the gap's own
+    check, so a word in it can neither mitigate nor exhibit that gap.
+    """
+    if not text.lstrip().startswith("{") or '"sourceGap"' not in text:
+        return False
+    try:
+        parsed = read_json_file(path)
+    except (OSError, ValueError, RegistryError):
+        return False
+    if not (isinstance(parsed, dict) and _PRD_KEYS <= parsed.keys()):
+        return False
+    source = parsed["sourceGap"]
+    return (isinstance(source, dict) and isinstance(source.get("id"), str)
+            and GAP_ID_RE.match(source["id"]) is not None)
+
+
+def is_radar_document(path: pathlib.Path, text: str) -> bool:
+    """A scan document or a prd hand-off: radar's own output, never target code."""
+    return is_scan_document(path, text) or is_prd_document(path, text)
+
+
 def _radar_documents(target: pathlib.Path) -> tuple[str, ...]:
-    """Skip, and name, every file in the scan's domain that is a scan document.
+    """Skip, and name, every file in the scan's domain that is radar's own output.
+
+    A scan document or a prd hand-off (`is_radar_document`), never target code.
 
     Called inside the scan's own scopes, so the files judged are the ones the
     checks read (an `--exclude`d file is not judged), and each read is the decode
     the rules then reuse.
     """
     own = [path for path in iter_files(target, ["**"])
-           if (text := _read(path)) is not None and is_scan_document(path, text)]
+           if (text := _read(path)) is not None and is_radar_document(path, text)]
     _skip_in_scope(own)
     return tuple(sorted(_relative_posix(target, path) for path in own))
 

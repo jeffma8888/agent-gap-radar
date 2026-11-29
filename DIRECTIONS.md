@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-433
+    lenses: unknown
+    - Candidate A1 -- A `#` comment line in code mitigates a gap: radar's OWN `scan . --gap GAP-009 --exit-code` exits 0 ("positively mitigated") only because the comment documenting the CHK-009 fail-open spells `importlib.reload`
+    - Candidate A2 -- Prose near-shapes the iter-432 filter misses still mitigate through `**/*`: an extensionless `README`/`CHANGELOG`, `.mdx`, `.txt`, `.org`, `.html` and `.ipynb` each turn GAP-020 from PRESENT to ABSENT, and rc goes from 1 to 0
+    - Candidate A3 -- A tracked path radar never reads is silently dropped: a file missing from disk (sparse or partial CI checkout) or a submodule gitlink turns an above-floor PRESENT into NOT_APPLICABLE, rc goes from 1 to 0, and `scan --json` has no key that discloses it
+    - Candidate B1 -- The build loop's own hand-off file closes the gap it orders built: a `prd.json` committed into the target flips 32 of 114 records' `--gap X --exit-code` from rc 1 (19 to rc 0, 13 to rc 2), with GAP-020 going ABSENT at `prd.json:88` before any code is written
+    - Candidate B2 -- `scan --exclude ... --prd` hands the loop a prd that never records its scan domain, so the closure re-scan it implies reads the excluded vendored tree and exits rc 0 with zero code written; carry the domain under the scan-only `finding` key
+    - Candidate B3 -- A scan-driven loop has no "next gap" door: `prd --after` on a finished `scan --prd` hand-off returns the REGISTER's top gap (GAP-041, NOT_APPLICABLE on that target), not the target's next PRESENT (GAP-027); `scan T --prd --after FILE` closes the round trip
+    winner: B1
+    ship: pending (not yet decided)
   iter-432
     lenses: new-capability (HEAD `3418058`, clean tree), hardening/DX (HEAD `3418058`, clean tree)
     - Candidate A1 -- `radar scan <T> --closes PRD.json`: gate on the prd's own `sourceGap.check.closure.verdict`, so "the loop deleted the code" stops exiting the same as "the loop fixed it"
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- A tracked file missing from disk (sparse or partial CI checkout) is silently dropped: an above-floor PRESENT becomes NOT_APPLICABLE and `--exit-code` goes from rc 1 to rc 0 with no disclosure
     - Candidate B3 -- The README's published re-derivation commands crash as typed: `python3 tools/{verify_quotes,scan_cost}.py` (README:150, 156) and `python3 tools/promote.py` exit rc 1 with `ModuleNotFoundError: pydantic`; publish them as `uv run python ...` and pin every documented `tools/` command with a test
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED ee6a3a9
   iter-431
     lenses: narrative-and-docs (HEAD `e109964`, clean tree), new-capability (HEAD `e109964`, clean tree)
     - Candidate A1 -- OPERATOR HOTFIX 431: the iter-430 BROKEN is settled as a timeout (measured green on a fresh clone); next, cut the slowest redundant self-scan work so the suite fits well inside 480 s under load
@@ -2317,4 +2327,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-232 scouted iterations
+233 scouted iterations
