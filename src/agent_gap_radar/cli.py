@@ -543,7 +543,8 @@ def _select_gap(gaps: list[Gap], gap_id: str | None) -> list[Gap]:
 _FINDING_KEYS: tuple[str, ...] = ("verdict", "confidence", "below_floor", "locations")
 
 
-def _prd_with_finding(prd: dict, finding: dict[str, object]) -> dict:
+def _prd_with_finding(prd: dict, finding: dict[str, object],
+                      exclude: tuple[str, ...]) -> dict:
     """The `scan --prd` document: `radar prd`'s object plus the scan's own `finding`.
 
     APPENDED as a sixth top-level key AFTER `stories` and never nested in `sourceGap`,
@@ -552,8 +553,16 @@ def _prd_with_finding(prd: dict, finding: dict[str, object]) -> dict:
     surface that hands a TARGET's finding to a build loop, and until now its document
     was byte-identical to `radar prd --gap <id>`: the locators the scan had just found
     never reached the loop that was built to fix them.
+
+    `exclude` -- the scan's sorted, deduplicated `--exclude` globs -- is appended as the
+    finding's LAST key and only when non-empty, so a flagless scan's prd keeps its bytes.
+    It is recorded because `scan --closes` re-applies it: a closure gate that forgot the
+    exclusion would re-read the vendored copy the user excluded and pass on it.
     """
-    return {**prd, "finding": {key: finding[key] for key in _FINDING_KEYS}}
+    projected: dict[str, object] = {key: finding[key] for key in _FINDING_KEYS}
+    if exclude:
+        projected["exclude"] = list(exclude)
+    return {**prd, "finding": projected}
 
 
 #: The flags `scan --closes` refuses beside it, in the order they are checked, each
@@ -1260,9 +1269,10 @@ def _dispatch(argv: list[str] | None = None) -> int:
         # through the very `--gap` path below, so the document `--closes` prints is the
         # `--gap` document by construction rather than by a second selection.
         gap_id = args.gap_id
+        exclude = tuple(args.exclude or ())
         if args.closes is not None:
             try:
-                gap_id, closure_verdict = read_closure(args.closes)
+                gap_id, closure_verdict, recorded = read_closure(args.closes)
             except HandoffInvalid as exc:
                 return _fail(f"--closes {args.closes}: {exc}")
             if closure_verdict is None:
@@ -1270,6 +1280,9 @@ def _dispatch(argv: list[str] | None = None) -> int:
                              "closure verdict a scan can decide (its "
                              "sourceGap.check.closure.verdict is null or missing); "
                              "state the judgement that closes it instead")
+            # UNIONED with any typed glob (`scan()` sorts and deduplicates), so the
+            # gate re-asks the originating scan's question and can only narrow it more.
+            exclude += recorded
         try:
             # `_resolve` is INSIDE the guard because it, too, can refuse in this
             # vocabulary: an unreadable argument makes the nested-`gaps/` probe
@@ -1287,7 +1300,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             return _fail(str(exc))
         try:
             result = scan(gaps, args.target, name=args.name,
-                          exclude=tuple(args.exclude or ()))
+                          exclude=exclude)
         except ExclusionEmpty as exc:
             return _fail(str(exc))
         except (NotADirectoryError, OSError):
@@ -1355,7 +1368,8 @@ def _dispatch(argv: list[str] | None = None) -> int:
             sys.stdout.write(json_document(
                 _prd_with_finding(prd_for(selection.selected.gap,
                                           project=result.target_name),
-                                  _finding_json(selection.selected, floor))))
+                                  _finding_json(selection.selected, floor),
+                                  result.exclude)))
             return EXIT_OK
         # Decided BEFORE a byte is written, because a scan that verdicted NOTHING
         # is a refusal and the published `2` row promises stdout stays empty on

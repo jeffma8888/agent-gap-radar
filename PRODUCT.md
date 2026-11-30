@@ -172,6 +172,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 164 | With no register path typed, a cwd that IS a register under a non-canonical spelling (`gap-020-lower.json`, `GAP-020-x.JSON`) is silently swapped for the 120-record bundle (`OK: 120`, not `OK: 1` / the near-miss refusal) | shipped | Iteration 435: the cwd probe calls the loader's own casefolded `gap-` + `.json` rule, `registry.looks_like_record`; `package.json` still falls back |
 | 165 | No door verdicts the VISION done-line: after a loop deletes the file that exhibits a prd's source gap, `scan --gap ID --exit-code` reads NOT_APPLICABLE as rc 0, the same rc as a real fix | shipped | Iteration 438: `scan --closes PRD.json` exits 0 only when the prd's source gap scans ABSENT; PRESENT exits 1; any other verdict exits 2 |
 | 166 | An unreadable directory in a non-git target is silently skipped: `chmod 000 sub/` over GAP-020's bad fixture turns an above-floor PRESENT (rc 1) into NOT_APPLICABLE and `scan --exit-code` rc 0, `skipped_files: 0` | shipped | Iteration 439: a walked directory the scan cannot list counts as unread, so an `applies_when` non-match reads UNKNOWN, rc 2, never NOT_APPLICABLE |
+| 167 | `scan --exclude 'vendor/**' --prd` records no exclusion, so `scan --closes` re-reads the vendored copy that mitigates and exits 0 "closed" with zero code written | shipped | Iteration 440: the prd records its scan's `--exclude` globs; `--closes` re-applies them and names them in its output |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -224,3 +225,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 435 row 164: the no-path cwd probe shares the loader's casefolded record-name rule; no silent bundle swap
 - iter 438 row 165: `scan --closes PRD.json` exits 0 only when the prd's source gap is ABSENT; deleted code exits 2
 - iter 439 row 166: a non-git scan counts a directory it cannot list as unread; NOT_APPLICABLE becomes UNKNOWN, rc 2
+- iter 440 row 167: a prd records its scan's `--exclude` globs and `--closes` re-applies them; no vendored closure

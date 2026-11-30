@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-440
+    lenses: simplification-and-deletion (HEAD `638e5e5`, clean tree)
+    - Candidate A1 -- `scan --exclude ... --prd` records its scan domain in the prd, and `scan --closes` re-applies it, so the closure gate cannot be passed by reading the vendored tree the scan excluded
+    - Candidate A2 -- the prd's US-002 checklist names the closure door: a criterion "`radar scan . --closes prd.json` exits 0", so the build loop actually runs the gate `84231bf` shipped
+    - Candidate A3 -- the scan brief names its next command: `## Actionable now` ends with the `--prd` -> `--closes` round trip for its worst finding, so a first-time user learns the loop from the output, not the README
+    - Candidate B1 -- Take the 143 `shipped` backlog rows out of PRODUCT.md's index table: the roadmap drops from 90,073 to 47,224 chars, below the 54,000-char wall
+    - Candidate B2 -- One "swept-in file" filter, `_drop_swept_in`, replaces the twin `_drop_wildcard_lockfiles` / `_drop_wildcard_prose` loops in checks.py (re-proposal of iter-434 B1)
+    - Candidate B3 -- Delete `checks.is_test_path`: the dormancy classifier marks it `test-only`, and no production caller exists
+    winner: A1
+    ship: pending (not yet decided)
   iter-439
     lenses: hardening/DX (HEAD `84231bf`, clean tree), integration-and-adoption (HEAD `84231bf`, clean tree)
     - Candidate A1 -- an unreadable directory in a non-git target is silently skipped, so an above-floor PRESENT reads NOT_APPLICABLE and `scan --exit-code` passes rc 0
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- radar becomes the first real consumer of its own CI gate: commit a self-scan baseline and fail the suite on `scan . --exit-code --baseline` (re-proposal of iter-434 A3; its beater has shipped)
     - Candidate B3 -- the scan brief names its next command: `## Actionable now` ends with the `--prd` -> `--closes` round trip for its worst finding, so a first-time user learns the loop from the output instead of the README
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 638e5e5
   iter-438
     lenses: new-capability (HEAD `17d433d`, clean tree)
     - Candidate A1 -- OPERATOR PIN (2026-11-29): filter test_iter427's `BATCHED` by the current `world` base, lock the fix with the 3-node repro, then re-land `state/iter-437/SHIP_CANDIDATE_bbc3b0f.patch` (`scan --closes PRD.json`)
@@ -2387,4 +2397,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-239 scouted iterations
+240 scouted iterations

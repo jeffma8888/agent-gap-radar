@@ -406,8 +406,8 @@ def read_handoff(spelling: str) -> tuple[str, list[tuple[str, bool]]]:
     return doc["sourceGap"]["id"], stories
 
 
-def read_closure(spelling: str) -> tuple[str, str | None]:
-    """Read the closure question a prd poses: `(sourceGap.id, closure verdict)`.
+def read_closure(spelling: str) -> tuple[str, str | None, tuple[str, ...]]:
+    """Read the closure question a prd poses: `(sourceGap.id, closure verdict, globs)`.
 
     The input side of `_closure_payload`, for `scan --closes`. The verdict is `None`
     whenever the document holds no verdict a scan could decide -- the explicit `null`
@@ -419,6 +419,11 @@ def read_closure(spelling: str) -> tuple[str, str | None]:
     the answer: closure is asked of the target, not of the loop's self-report.
     A verdict that is a value `_closure_payload` never writes is refused as a malformed
     prd, so a hand-edited `"NOT_APPLICABLE"` cannot redefine what "closed" means.
+
+    The globs are the `--exclude` globs the originating `scan --prd` recorded under
+    `finding.exclude`, or `()` when it recorded none, so `--closes` asks the target the
+    question that scan asked: without them a vendored copy the user excluded on purpose
+    would mitigate the gap again and certify a closure nobody built.
     """
     doc, _stories = _read_prd_document(spelling)
     source = doc["sourceGap"]
@@ -428,4 +433,23 @@ def read_closure(spelling: str) -> tuple[str, str | None]:
     if verdict is not None and verdict != CLOSURE_VERDICT:
         raise HandoffInvalid(f"sourceGap.check.closure.verdict is {verdict!r}, not "
                              f"{CLOSURE_VERDICT!r} or null")
-    return source["id"], verdict
+    return source["id"], verdict, _recorded_exclude(doc.get("finding"))
+
+
+def _recorded_exclude(finding: object) -> tuple[str, ...]:
+    """The `finding.exclude` globs of a prd, shape-checked; `()` when none are recorded.
+
+    Only an OBJECT `finding` is consulted -- a `radar prd` document carries none, and
+    any other value predates the key -- but a present `exclude` must be a list of
+    non-blank strings, the one shape `scan --prd` writes: a bare string or a blank glob
+    would silently re-scan files the originating scan left out, which is exactly the
+    fail-open this key exists to close, and the typed `--exclude` refuses a blank too.
+    """
+    if not isinstance(finding, dict) or "exclude" not in finding:
+        return ()
+    globs = finding["exclude"]
+    if not isinstance(globs, list) or not all(
+            isinstance(glob, str) and glob.strip() for glob in globs):
+        raise HandoffInvalid("finding.exclude is not a JSON list of non-blank glob "
+                             "strings, the --exclude globs scan --prd records there")
+    return tuple(globs)
