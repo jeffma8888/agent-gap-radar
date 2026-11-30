@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-439
+    lenses: hardening/DX (HEAD `84231bf`, clean tree), integration-and-adoption (HEAD `84231bf`, clean tree)
+    - Candidate A1 -- an unreadable directory in a non-git target is silently skipped, so an above-floor PRESENT reads NOT_APPLICABLE and `scan --exit-code` passes rc 0
+    - Candidate A2 -- a sparse-checkout (or partial CI) git target silently drops tracked files: GAP-020 goes PRESENT rc 1 -> NOT_APPLICABLE rc 0 with no disclosure
+    - Candidate A3 -- Ctrl-C on any verb prints a 20-line Python traceback (7 lines with absolute machine paths) instead of the contract's stderr discipline
+    - Candidate B1 -- the prd hand-off names its own closure gate: US-002 gains a criterion `radar scan . --closes prd.json exits 0`, carrying the scan's `--exclude`/`--name`, so the build loop actually runs the door `84231bf` shipped
+    - Candidate B2 -- radar becomes the first real consumer of its own CI gate: commit a self-scan baseline and fail the suite on `scan . --exit-code --baseline` (re-proposal of iter-434 A3; its beater has shipped)
+    - Candidate B3 -- the scan brief names its next command: `## Actionable now` ends with the `--prd` -> `--closes` round trip for its worst finding, so a first-time user learns the loop from the output instead of the README
+    winner: A1
+    ship: pending (not yet decided)
   iter-438
     lenses: new-capability (HEAD `17d433d`, clean tree)
     - Candidate A1 -- OPERATOR PIN (2026-11-29): filter test_iter427's `BATCHED` by the current `world` base, lock the fix with the 3-node repro, then re-land `state/iter-437/SHIP_CANDIDATE_bbc3b0f.patch` (`scan --closes PRD.json`)
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- Ctrl-C ends every verb with a ~47-line traceback full of absolute machine paths and an exit code the contract says cannot happen
     - Candidate B3 -- an unreadable directory in a non-git target is silently skipped, so an above-floor PRESENT reads NOT_APPLICABLE and `scan --exit-code` passes rc 0
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 84231bf
   iter-437
     lenses: new-capability (HEAD `17d433d`, clean tree)
     - Candidate A1 -- `radar scan --help` says `--gaps` defaults to "current dir", the register verbs' `path` positional has no help at all, and the consumer contract never mentions the bundled register that iter 434 made the real default
@@ -2377,4 +2387,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-238 scouted iterations
+239 scouted iterations

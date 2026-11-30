@@ -381,10 +381,13 @@ could not be read at all (an operating-system read error such as permission
 denied), the finding is reported as UNKNOWN instead, its `reason` opens with
 `applies_when unreadable:` and names how many files went unread, and
 `skipped_files` carries that unreadable count. A gate must treat it as
-un-answered, exactly like any other UNKNOWN, and never as a pass. A positive
-`applies_when` match is still decided as before whatever went unread. Oversized
-and non-UTF-8 skips under `applies_when` still leave NOT_APPLICABLE, for the
-noise reason given above.
+un-answered, exactly like any other UNKNOWN, and never as a pass. Off git, a
+directory the scan cannot list is weighed the same way, since every file beneath
+it went unread: the reason then counts the directories that could not be listed,
+they add to the skipped count, and a directory the scan was told to exclude is
+not counted. A positive `applies_when` match is still decided as before
+whatever went unread. Oversized and non-UTF-8 skips under `applies_when` still
+leave NOT_APPLICABLE, for the noise reason given above.
 
 **The target's git configuration is not trusted.** Deciding what a target
 SHIPS means asking `git ls-files` what it tracks, and git honours the

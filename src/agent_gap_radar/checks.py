@@ -114,6 +114,12 @@ class RuleHit:
     #: by `run_check`'s `applies_when` leg, where a non-match over a file that
     #: could not be opened would otherwise claim the gap cannot apply at all.
     unreadable_files: int = 0
+    #: Directories below a NON-GIT target that the walk could not list, counted
+    #: toward every walked domain unless `scan --exclude` covers them. The same
+    #: unseen-bytes fact as `unreadable_files`, one level up -- a refused listing
+    #: hides every file beneath it -- and weighed on the same `applies_when` leg.
+    #: Kept apart only so the reason can say "directory" rather than "file".
+    unreadable_dirs: int = 0
 
     def __bool__(self) -> bool:
         return self.matched
@@ -398,7 +404,8 @@ def _is_file_or_unreadable(entry: os.DirEntry[str] | pathlib.Path) -> bool:
 
 
 def _match_globs(target: pathlib.Path, relatives: list[str],
-                 globs: list[str], exclude_tests: bool) -> list[pathlib.Path]:
+                 globs: list[str], exclude_tests: bool, *,
+                 refused: tuple[str, ...] = ()) -> list[pathlib.Path]:
     """Match register globs against already-enumerated target-relative paths.
 
     The ONE match loop behind both branches of `iter_files`, so their shared
@@ -438,6 +445,12 @@ def _match_globs(target: pathlib.Path, relatives: list[str],
 
     `_glob_regex` answers match-nothing for the last two, so one matcher removes
     both wrong answers and the interpreter divergence at once.
+
+    `refused` is the walked branch's directories that could not be listed. They are
+    judged against `--exclude` HERE for the reason exclusion lives in this loop at
+    all: one exclusion rule, applied in one place, means a directory the consumer
+    excluded is ignored by exactly the patterns that ignore its files. Only an
+    exclusion covering EVERYTHING beneath counts (see `_REFUSED_PROBE`).
     """
     root = target.resolve()
     seen: set[pathlib.Path] = set()
@@ -447,6 +460,9 @@ def _match_globs(target: pathlib.Path, relatives: list[str],
     # neither mitigate nor exhibit a gap. Same `_glob_regex` dialect as the
     # register's own globs, so one pattern means one thing on both sides.
     excludes = [_glob_regex(g) for g in _EXCLUDE_STACK[-1]] if _EXCLUDE_STACK else []
+    for rel in refused:
+        if not any(rx.match(rel + _REFUSED_PROBE) for rx in excludes):
+            _record_refused_dir(target, rel)
     for pattern in globs:
         regex = _glob_regex(pattern)
         for rel in relatives:
@@ -561,6 +577,7 @@ def _iter_walked(target: pathlib.Path, globs: list[str],
     # built exactly like the one `_iter_tracked` matches. MEASURED, so it is not a
     # bug fix: the old form handled a relative target such as `.` correctly too.
     relatives: list[str] = []
+    refused: list[str] = []
     stack: list[tuple[pathlib.Path, str]] = [(target, "")]
     while stack:
         current, prefix = stack.pop()
@@ -568,7 +585,13 @@ def _iter_walked(target: pathlib.Path, globs: list[str],
             with os.scandir(current) as entries:
                 children = list(entries)
         except OSError:
-            continue  # unreadable directory: skip it, never abort the scan
+            # Never abort the scan, but never forget the refusal either: a
+            # listing that failed hides every file beneath it, so a non-match
+            # over this domain would otherwise read as a clean search. The ROOT
+            # (`prefix == ""`) is left to the existing target refusal.
+            if prefix:
+                refused.append(prefix[:-1])
+            continue
         for entry in children:
             # Pruned by NAME on the entry the walk already holds, so a vendored
             # tree costs one stat instead of a full descent. The name test also
@@ -589,7 +612,8 @@ def _iter_walked(target: pathlib.Path, globs: list[str],
                 # per match rather than here per walked path is 1.5x cheaper on
                 # the same answer -- `_match_globs` carries the measurement.
                 relatives.append(rel)
-    return _match_globs(target, relatives, globs, exclude_tests)
+    return _match_globs(target, relatives, globs, exclude_tests,
+                        refused=tuple(sorted(refused)))
 
 
 #: One memoised enumeration: `(target as given, globs as asked, exclude_tests)`.
@@ -621,6 +645,67 @@ _EXCLUDE_STACK: list[tuple[str, ...]] = []
 #: documents found in the target (`_skip_in_scope`). Applied by `_rule_domain`, after
 #: the memo, so a cached domain is never a filtered one -- the lockfile precedent.
 _SKIP_STACK: list[set[pathlib.Path]] = []
+
+#: Directories a non-git walk could not list, per frame innermost last, keyed by
+#: the target AS GIVEN (the `iter_files` key convention) and holding target-relative
+#: POSIX paths, so no absolute path can ever reach a reason string. Pushed by
+#: `file_cache_scope` beside the domain memo it must outlive: a memoised domain is
+#: answered WITHOUT re-walking, so the refusal has to be remembered for exactly as
+#: long as the domain that omitted it. `_refused_frame` supplies a fresh frame
+#: outside any scan, where every leaf rule walks again anyway.
+_REFUSED_DIR_STACK: list[dict[pathlib.Path, set[str]]] = []
+
+#: Two components below the refused directory, so an exclusion counts as covering
+#: it only if it covers EVERYTHING beneath: `sub/**` and `**` match the probe,
+#: while `sub/*` (one level) and `sub/*.py` (one suffix) do not, and those leave
+#: the refusal counted -- the fail-closed direction. NUL cannot occur in a real
+#: path name, so the probe can never collide with an entry the walk listed.
+_REFUSED_PROBE = "/\0/\0"
+
+
+def _record_refused_dir(target: pathlib.Path, rel: str) -> None:
+    """Remember that the walk could not list `target / rel`.
+
+    Called by `_match_globs` only after `scan --exclude` has been weighed, so the
+    one exclusion rule stays in the one match loop. A no-op with no frame open,
+    like the other frame writers.
+    """
+    if _REFUSED_DIR_STACK:
+        _REFUSED_DIR_STACK[-1].setdefault(target, set()).add(rel)
+
+
+@contextlib.contextmanager
+def _refused_frame() -> Iterator[dict[pathlib.Path, set[str]]]:
+    """The open scan's refused-directory frame, or a fresh one for this call only.
+
+    The `_unreadable_frame` shape: inside a scan the scan's frame is reused, never
+    shadowed, because a memo hit skips the walk that would re-record a refusal;
+    outside one, nothing is memoised, so one leaf rule's own walk sees it all.
+    """
+    if _REFUSED_DIR_STACK:
+        yield _REFUSED_DIR_STACK[-1]
+        return
+    frame: dict[pathlib.Path, set[str]] = {}
+    _REFUSED_DIR_STACK.append(frame)
+    try:
+        yield frame
+    finally:
+        _REFUSED_DIR_STACK.pop()
+
+
+def _leaf_domain(rule: dict, target: pathlib.Path,
+                 exclude_tests: bool) -> tuple[list[pathlib.Path], int]:
+    """`_rule_domain`, plus how many directories its walk could not list.
+
+    The COARSE rule, deliberately: every refused directory counts toward every
+    walked domain, whatever the glob, because a directory outside `SKIP_DIRS` is
+    not known to be irrelevant and narrowing by glob would be one more matcher that
+    could be subtly wrong in the fail-open direction. A git target never walks, so
+    its count is always 0 and its tracked-file path is untouched.
+    """
+    with _refused_frame() as refused:
+        files = _rule_domain(rule, target, exclude_tests)
+        return files, len(refused.get(target, ()))
 
 
 def _skip_in_scope(paths: list[pathlib.Path]) -> None:
@@ -668,6 +753,7 @@ def file_cache_scope(
     _RELPATH_CACHE_STACK.append({})
     _EXCLUDE_STACK.append(tuple(exclude))
     _SKIP_STACK.append(set())
+    _REFUSED_DIR_STACK.append({})
     try:
         yield frame
     finally:
@@ -678,6 +764,7 @@ def file_cache_scope(
         _RELPATH_CACHE_STACK.pop()
         _EXCLUDE_STACK.pop()
         _SKIP_STACK.pop()
+        _REFUSED_DIR_STACK.pop()
 
 
 def _enumerate_files(target: pathlib.Path, globs: list[str],
@@ -1156,6 +1243,7 @@ def evaluate(rule: dict, target: pathlib.Path,
         truncated = 0
         skipped = 0
         unreadable = 0
+        dirs = 0
         for sub in rule.get("rules", []):
             # `boolean_only` forwarded, never invented: this combinator hands its
             # sub-rules' locations straight up, so it discards them exactly when
@@ -1164,10 +1252,11 @@ def evaluate(rule: dict, target: pathlib.Path,
             truncated = max(truncated, hit.truncated_files)
             skipped = max(skipped, hit.skipped_files)
             unreadable = max(unreadable, hit.unreadable_files)
+            dirs = max(dirs, hit.unreadable_dirs)
             if hit.matched:
                 matched = True
                 locations.extend(hit.locations)
-        return RuleHit(matched, locations, truncated, skipped, unreadable)
+        return RuleHit(matched, locations, truncated, skipped, unreadable, dirs)
 
     if kind == "all_of":
         subs = rule.get("rules", [])
@@ -1177,6 +1266,7 @@ def evaluate(rule: dict, target: pathlib.Path,
         truncated = 0
         skipped = 0
         unreadable = 0
+        dirs = 0
         for sub in subs:
             hit = evaluate(sub, target, exclude_tests, boolean_only=boolean_only)
             # Accumulated BEFORE the short circuit: the sub-rule that failed was
@@ -1185,10 +1275,11 @@ def evaluate(rule: dict, target: pathlib.Path,
             truncated = max(truncated, hit.truncated_files)
             skipped = max(skipped, hit.skipped_files)
             unreadable = max(unreadable, hit.unreadable_files)
+            dirs = max(dirs, hit.unreadable_dirs)
             if not hit.matched:
-                return RuleHit(False, [], truncated, skipped, unreadable)
+                return RuleHit(False, [], truncated, skipped, unreadable, dirs)
             locations.extend(hit.locations)
-        return RuleHit(True, locations, truncated, skipped, unreadable)
+        return RuleHit(True, locations, truncated, skipped, unreadable, dirs)
 
     if kind == "not":
         inner = rule.get("rule")
@@ -1201,16 +1292,18 @@ def evaluate(rule: dict, target: pathlib.Path,
         # Negation flips the BOOLEAN, never the completeness: a search that read
         # part of its domain is equally partial whichever way its answer is read.
         return RuleHit(not hit.matched, [], hit.truncated_files,
-                       hit.skipped_files, hit.unreadable_files)
+                       hit.skipped_files, hit.unreadable_files, hit.unreadable_dirs)
 
     if kind in ("file_exists", "file_absent"):
-        files = _rule_domain(rule, target, exclude_tests)
+        files, dirs = _leaf_domain(rule, target, exclude_tests)
         found = bool(files)
         if kind == "file_exists":
-            return RuleHit(found, [_relative_posix(target, p) for p in files[:10]])
+            return RuleHit(found, [_relative_posix(target, p) for p in files[:10]],
+                           unreadable_dirs=dirs)
         # An absence has no line to point at, but it does have a searched scope.
         # Naming that scope is what makes the finding actionable.
-        return RuleHit(not found, [_scope_note(rule["globs"])] if not found else [])
+        return RuleHit(not found, [_scope_note(rule["globs"])] if not found else [],
+                       unreadable_dirs=dirs)
 
     if kind in ("content_matches", "content_absent"):
         try:
@@ -1219,7 +1312,7 @@ def evaluate(rule: dict, target: pathlib.Path,
             raise ValueError(f"invalid pattern {rule.get('pattern')!r}: {exc}") from exc
         code_hits: list[str] = []
         test_hits: list[str] = []
-        files = _rule_domain(rule, target, exclude_tests)
+        files, dirs = _leaf_domain(rule, target, exclude_tests)
         # The slice below is the iterable of the read/regex loop, so the cap bounds
         # the dominant cost of a scan. What it does not do is stay quiet about it:
         # the files past the cap go UNREAD, so a non-match here is a fact about a
@@ -1426,10 +1519,10 @@ def evaluate(rule: dict, target: pathlib.Path,
         found = bool(code_hits or test_hits)
         if kind == "content_matches":
             return RuleHit(found, _rank_locations(code_hits, test_hits), truncated,
-                           skipped, unreadable)
+                           skipped, unreadable, dirs)
         return RuleHit(not found,
                        [_scope_note(rule["globs"], rule["pattern"])] if not found else [],
-                       truncated, skipped, unreadable)
+                       truncated, skipped, unreadable, dirs)
 
     raise ValueError(f"unknown rule kind: {kind!r}")
 
@@ -1489,7 +1582,7 @@ def _render_scope(globs: list[str]) -> str:
     return f"{head}, +{suppressed} more" if suppressed > 0 else head
 
 
-def _unreadable_gate(unreadable: int) -> CheckOutcome:
+def _unreadable_gate(unreadable: int, dirs: int = 0) -> CheckOutcome:
     """UNKNOWN for an `applies_when` non-match over a file that could not be read.
 
     NOT_APPLICABLE is a claim about the target -- "this gap cannot arise here" --
@@ -1503,14 +1596,26 @@ def _unreadable_gate(unreadable: int) -> CheckOutcome:
     verdicts on a real repo full of large logs, while this cause left every real
     target scanned byte-identical. The reason deliberately does not reuse the
     NOT_APPLICABLE reason's wording, which has exactly one site in this tree.
+
+    `dirs` is the same cause one level up -- a non-git walk that could not LIST a
+    directory never saw any file beneath it, so it can hold no less than one
+    unreadable file. It only ever adds words: with `dirs == 0` the reason is the
+    file-only sentence byte for byte, so every existing document is unchanged.
+    `skipped_files` counts both, because both are bytes the search never examined.
     """
     noun = "file" if unreadable == 1 else "files"
+    dir_noun = "directory" if dirs == 1 else "directories"
+    if not dirs:
+        what = f"{unreadable} {noun} in its domain could not be read"
+    elif not unreadable:
+        what = f"{dirs} {dir_noun} in its domain could not be listed"
+    else:
+        what = f"{unreadable} {noun} and {dirs} {dir_noun} in its domain could not be read"
     return CheckOutcome(
         Verdict.UNKNOWN,
-        reason=(f"applies_when unreadable: {unreadable} {noun} in its domain "
-                "could not be read, so its non-match cannot support "
-                "NOT_APPLICABLE"),
-        skipped_files=unreadable)
+        reason=(f"applies_when unreadable: {what}, so its non-match cannot "
+                "support NOT_APPLICABLE"),
+        skipped_files=unreadable + dirs)
 
 
 def run_check(check: dict, target: pathlib.Path) -> CheckOutcome:
@@ -1537,8 +1642,8 @@ def run_check(check: dict, target: pathlib.Path) -> CheckOutcome:
             # unreadable count, so the location list cannot escape into the
             # `CheckOutcome` returned below.
             gate = evaluate(applies, target, boolean_only=True)
-            if not gate and gate.unreadable_files:
-                return _unreadable_gate(gate.unreadable_files)
+            if not gate and (gate.unreadable_files or gate.unreadable_dirs):
+                return _unreadable_gate(gate.unreadable_files, gate.unreadable_dirs)
             if not gate:
                 return CheckOutcome(
                     Verdict.NOT_APPLICABLE,
