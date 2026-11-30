@@ -49,6 +49,7 @@ if TYPE_CHECKING:
 
     from .models import Gap
     from .registry import Problem
+    from .scan import ScanResult
 
 
 def _status_list(statuses: tuple[str, ...]) -> str:
@@ -555,6 +556,62 @@ def _prd_with_finding(prd: dict, finding: dict[str, object]) -> dict:
     return {**prd, "finding": {key: finding[key] for key in _FINDING_KEYS}}
 
 
+#: The flags `scan --closes` refuses beside it, in the order they are checked, each
+#: with the reason the refusal states. Every one would ask `--closes` to answer a
+#: second question with the same exit code: `--prd` and `--exit-code` carry their own
+#: code vocabularies, `--gap` would name a record other than the prd's, and a baseline
+#: verdict ("new since") is not a closure verdict ("gone, positively").
+_CLOSES_CONFLICTS: dict[str, str] = {
+    "--prd": "--closes reads a prd, it does not write one",
+    "--exit-code": "--closes already sets the exit code from the prd's closure verdict",
+    "--gap": "the prd's sourceGap.id names the record --closes scans",
+    "--baseline": "--closes asks whether one gap is ABSENT, not what is new since a "
+                  "baseline",
+}
+
+
+def _closes_conflict(args: argparse.Namespace) -> str | None:
+    """The first flag in `_CLOSES_CONFLICTS` this `scan --closes` argv also carries."""
+    given = {"--prd": args.prd, "--exit-code": args.exit_code,
+             "--gap": args.gap_id is not None, "--baseline": args.baseline is not None}
+    return next((flag for flag in _CLOSES_CONFLICTS if given[flag]), None)
+
+
+def _closes_verdict(result: ScanResult, gap_id: str) -> str | None:
+    """The verdict the scan reached for the prd's gap, or None when it reached none.
+
+    None covers both ways a one-record domain can hold no finding: the record declares
+    no check (it is in `uncheckable`), or `--layer`/`--match` narrowed it out.
+    """
+    return next((f.verdict.value for f in result.findings if f.gap.id == gap_id), None)
+
+
+def _closes_refusal(result: ScanResult, gap_id: str, spelling: str) -> str | None:
+    """Why this scan cannot answer `--closes`, or None when it can (PRESENT or ABSENT).
+
+    THE reason the flag exists: `--gap --exit-code` exits 0 for NOT_APPLICABLE, so a
+    loop that deleted or renamed the exhibiting code passed the same gate as one that
+    mitigated the gap. ABSENT is the only verdict this product lets assert safety, so
+    every verdict that is neither the gap nor its positively found mitigation is a
+    refusal naming that verdict -- never a reassuring 0.
+    """
+    from .prd import CLOSURE_VERDICT
+
+    verdict = _closes_verdict(result, gap_id)
+    if verdict is None:
+        why = ("the record declares no check" if any(
+            gap.id == gap_id for gap in result.uncheckable)
+            else "--layer or --match left it out of the scanned domain")
+        return (f"--closes {spelling}: the scan reached no verdict for {gap_id} "
+                f"({why}), so it cannot say whether the gap closed")
+    if verdict in (CLOSURE_VERDICT, "PRESENT"):
+        return None
+    return (f"--closes {spelling}: {gap_id} scans {verdict}, not "
+            f"{CLOSURE_VERDICT}, so this scan cannot certify the gap closed: only "
+            "a positively found mitigation closes a gap, and a gap the scan does not "
+            "see exhibited is not one it saw fixed")
+
+
 def _citable_domain(gaps: list[Gap]) -> list[Gap]:
     """Narrow the record DOMAIN to the statuses a build loop may act on.
 
@@ -886,6 +943,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_scan.add_argument("--exclude", action="append", default=None, metavar="GLOB",
                         help="target-relative glob of files no check reads "
                              "(repeatable); the document names the globs")
+    # Registered LAST, after `--exclude`, so argument-order pins are extended rather
+    # than reshuffled, and OUTSIDE the verdict group even though it is a verdict
+    # surface: its conflicts (`--prd`, `--exit-code`, `--gap`, `--baseline`) are four,
+    # two of them outside that group, and `_dispatch` refuses all four in ONE published
+    # sentence shape rather than splitting them between argparse's wording and ours.
+    # `default=None` keeps it out of `## Defaults`. "prd document" leads the help text
+    # because argparse wraps on whitespace and the artifact's name must survive.
+    p_scan.add_argument("--closes", default=None, metavar="FILE",
+                        help="prd document a build loop worked from: scan only its "
+                             "source gap and exit 0 only when that gap is ABSENT, 1 "
+                             "while it is still PRESENT, 2 for any other verdict "
+                             "(not with --prd, --exit-code, --gap or --baseline)")
 
     p_diff = sub.add_parser(
         "diff", help="Report what changed between two register states.",
@@ -1071,7 +1140,8 @@ def _dispatch(argv: list[str] | None = None) -> int:
     # function and must not depend on it having run.
     from .diff import (diff_json, diff_registers, regression_verdict,
                        render_diff)
-    from .prd import HandoffInvalid, prd_for, read_handoff, render_prd
+    from .prd import (CLOSURE_VERDICT, HandoffInvalid, prd_for, read_closure,
+                      read_handoff, render_prd)
     from .registry import RegisterInvalid, RegistryError, load_all, load_one
     from .render import document, gap_brief, json_document, radar_report
     from .scan import (BaselineError, ExclusionEmpty, _finding_json,
@@ -1133,6 +1203,16 @@ def _dispatch(argv: list[str] | None = None) -> int:
         return EXIT_OK
 
     if args.command == "scan":
+        # FIRST, ahead of every other refusal and every read: each pairing is a shape
+        # defect of the argv, so it is reported whatever the target, the register or
+        # FILE hold -- and `--closes --baseline` must name `--closes`, not be answered
+        # by the `--baseline requires --exit-code` sentence below, which would send the
+        # caller to add a flag that is refused here too.
+        if args.closes is not None:
+            conflict = _closes_conflict(args)
+            if conflict is not None:
+                return _fail(f"--closes cannot be combined with {conflict}: "
+                             f"{_CLOSES_CONFLICTS[conflict]}")
         # The one pairing argparse cannot refuse for us, refused BEFORE any register or
         # target is touched: it is a shape defect of the invocation, like the
         # exclusive-group refusal argparse fires ahead of dispatch, not a fact about
@@ -1174,6 +1254,22 @@ def _dispatch(argv: list[str] | None = None) -> int:
         if args.exclude is not None and any(not g.strip() for g in args.exclude):
             return _fail("--exclude needs a non-blank GLOB; omit the flag to scan "
                          "every file")
+        # The hand-off is read BEFORE the register, as `prd --after` reads its own: a
+        # malformed FILE is the caller's input, diagnosable without a healthy register
+        # or a readable target. Its `sourceGap.id` then becomes the domain narrowing,
+        # through the very `--gap` path below, so the document `--closes` prints is the
+        # `--gap` document by construction rather than by a second selection.
+        gap_id = args.gap_id
+        if args.closes is not None:
+            try:
+                gap_id, closure_verdict = read_closure(args.closes)
+            except HandoffInvalid as exc:
+                return _fail(f"--closes {args.closes}: {exc}")
+            if closure_verdict is None:
+                return _fail(f"--closes {args.closes}: the prd's gap {gap_id} has no "
+                             "closure verdict a scan can decide (its "
+                             "sourceGap.check.closure.verdict is null or missing); "
+                             "state the judgement that closes it instead")
         try:
             # `_resolve` is INSIDE the guard because it, too, can refuse in this
             # vocabulary: an unreadable argument makes the nested-`gaps/` probe
@@ -1185,7 +1281,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
             # `scan()`, is what keeps the domain -- not the answers -- the thing that
             # `--gap` changes.
             gaps = _select_match(_select_layer(
-                _select_gap(load_all(directory), args.gap_id), args.layer),
+                _select_gap(load_all(directory), gap_id), args.layer),
                 args.match)
         except RegistryError as exc:
             return _fail(str(exc))
@@ -1202,6 +1298,16 @@ def _dispatch(argv: list[str] | None = None) -> int:
         # surfaces (`--prd` selection, `--exit-code` verdict, `--json` payload) cannot
         # tell one consumer three different stories about one target.
         floor = args.floor
+        if args.closes is not None:
+            # `--floor` is deliberately NOT consulted: a PRESENT gap is not closed at
+            # any confidence, and an ABSENT one is closed at every confidence.
+            refusal = _closes_refusal(result, gap_id, args.closes)
+            if refusal is not None:
+                return _fail(refusal)
+            sys.stdout.write(scan_json(result, floor, args.layer, None, args.match)
+                             if args.json else render_scan(result, None))
+            return (EXIT_OK if _closes_verdict(result, gap_id) == CLOSURE_VERDICT
+                    else EXIT_GAPS_PRESENT)
         if args.prd:
             if not result.actionable:
                 return _fail("no PRESENT finding to build against; "

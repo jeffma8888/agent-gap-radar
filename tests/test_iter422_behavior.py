@@ -228,7 +228,10 @@ def test_b7_helper_bad_json_raises_value_error(tmp_path):
 
 # --------------------------------------------------------------- behavior 8
 
-DOORS = {"registry.py": "load_all", "prd.py": "read_handoff", "scan.py": "load_baseline"}
+# Iteration 437: `read_handoff`'s read moved into `_read_prd_document`, the one prd
+# reader `prd --after` and `scan --closes` share, so that is the door pinned here.
+DOORS = {"registry.py": "load_all", "prd.py": "_read_prd_document",
+         "scan.py": "load_baseline"}
 
 
 def _tree(name: str) -> ast.Module:

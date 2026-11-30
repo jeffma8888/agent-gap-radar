@@ -395,7 +395,8 @@ def test_b11_contract_cell_and_prose():
     rows = [ln for ln in text.splitlines() if ln.startswith("| `radar scan <target>")]
     assert len(rows) == 1, rows
     usage = rows[0].split("`")[1]
-    assert usage.endswith("[--exclude GLOB]"), usage
+    # Iteration 437 appended `[--closes FILE]` after it, extending the cell.
+    assert usage.endswith("[--exclude GLOB] [--closes FILE]"), usage
     for token in ("--exclude", "exclude", "globs", "files", "Excluded:",
                   "--exclude needs a non-blank GLOB",
                   "--exclude matched every file in the target"):

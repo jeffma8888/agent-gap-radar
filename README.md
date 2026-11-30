@@ -47,6 +47,7 @@ uv run radar scan ../my-service --gaps gaps --layer context-memory  # only gaps 
 uv run radar scan ../my-service --gaps gaps --match memory  # only gaps whose prose mentions memory, as `list --match`
 uv run radar scan ../my-service --gaps gaps --gap GAP-003 --exit-code --floor 3  # apply only that record's checks (an unknown id is refused); exit 1 only if it is PRESENT and clears a stricter confidence floor (default 2)
 uv run radar scan ../my-service --gaps gaps --exit-code  # same report, but exit 1 if it has an above-floor gap, 2 with an empty stdout if it has no verdict, e.g. an above-floor UNKNOWN (for CI)
+uv run radar scan ../my-service --gaps gaps --prd > prd.json && uv run radar scan ../my-service --gaps gaps --closes prd.json  # after the build loop: exit 0 only if that prd's gap now scans ABSENT, 1 while it is still PRESENT, 2 for any other verdict, e.g. NOT_APPLICABLE once the code was merely deleted
 uv run radar scan ../my-service --gaps gaps --exclude 'vendor/**'  # leave a committed vendored copy out of every check; the document names the glob and how many files it removed
 uv run radar scan ../my-service --gaps gaps --name my-service --json > baseline.json && uv run radar scan ../my-service --gaps gaps --name my-service --exit-code --baseline baseline.json  # exit 1 only for an above-floor gap the baseline did not carry
 ```

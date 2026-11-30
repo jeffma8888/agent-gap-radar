@@ -1,6 +1,36 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-438
+    lenses: new-capability (HEAD `17d433d`, clean tree)
+    - Candidate A1 -- OPERATOR PIN (2026-11-29): filter test_iter427's `BATCHED` by the current `world` base, lock the fix with the 3-node repro, then re-land `state/iter-437/SHIP_CANDIDATE_bbc3b0f.patch` (`scan --closes PRD.json`)
+    - Candidate A2 -- `radar report --lookalikes [--json]`: the register's own near-duplicate pairs become a rendered, deterministic section (roadmap row 119)
+    - Candidate A3 -- `radar diff OLD_SCAN.json NEW_SCAN.json`: verdict transitions between two committed scan documents of one target, with no live checkout needed
+    - Candidate B1 -- OPERATOR 2026-11-29 pin: de-flake test_iter427's BATCHED seam, then re-land iter-437/SHIP_CANDIDATE_bbc3b0f.patch
+    - Candidate B2 -- Ctrl-C ends every verb with a ~47-line traceback full of absolute machine paths and an exit code the contract says cannot happen
+    - Candidate B3 -- an unreadable directory in a non-git target is silently skipped, so an above-floor PRESENT reads NOT_APPLICABLE and `scan --exit-code` passes rc 0
+    winner: A1
+    ship: pending (not yet decided)
+  iter-437
+    lenses: new-capability (HEAD `17d433d`, clean tree)
+    - Candidate A1 -- `radar scan --help` says `--gaps` defaults to "current dir", the register verbs' `path` positional has no help at all, and the consumer contract never mentions the bundled register that iter 434 made the real default
+    - Candidate A2 -- Four roadmap rows still read `open` although shipped iterations removed their defect: 144 (shipped iter 308), 64 and 70 (archive split shipped in iters 368 and 428), and 118 (iter 399)
+    - Candidate A3 -- The scan document labels a committed `prd.json` hand-off "(radar's own scan output)", the contract says the same at line 457, and README's "What a scan reads" (README:97) never says a scan skips radar's own documents
+    - Candidate B1 -- `radar scan <T> --closes PRD.json`: a closure gate that exits 0 only when the prd's source gap is positively ABSENT, so "the loop deleted the code" stops exiting the same as "the loop fixed it"
+    - Candidate B2 -- `radar show GAP-X` names the record's closest in-register lookalike, so the 213 overlapping pairs already in the register get a surface (roadmap row 119)
+    - Candidate B3 -- `radar report --void LOCATOR`: a register-wide retraction what-if that re-derives every citing record's confidence with one source document voided and shows who would sink below floor
+    winner: B1
+    ship: REVERTED
+  iter-436
+    lenses: performance-and-throughput (HEAD `17d433d`, clean tree), narrative-and-docs (HEAD `17d433d`, clean tree)
+    - Candidate A1 -- test_iter433 `sweep`: one cheaper build per run instead of one slow build per worker (re-proposal of iter-435 B2; what changed: the pin that beat it has shipped, and preship now goes INCOMPLETE)
+    - Candidate A2 -- test_iter394 b5's 480 fixture arms: index-only git targets cut the module's CPU by 36%, with output byte-equal across all 12 shards
+    - Candidate A3 -- one cross-worker build for path-valued module fixtures: `tests/_shared.py::once`, applied to test_iter427 `world` and test_iter220 `grown_clone`
+    - Candidate B1 -- `radar scan --help` says `--gaps` defaults to "current dir", and the consumer contract never mentions the bundled register that iter 434 made the real default
+    - Candidate B2 -- the scan document calls a committed prd.json "radar's own scan output", and README:97 still says a git scan reads "exactly the files `git ls-files` lists"
+    - Candidate B3 -- two roadmap rows still read `open` although shipped iterations removed their defect: row 118 (iter 399) and row 144 (iter 308)
+    winner: A2
+    ship: REVERTED
   iter-435
     lenses: simplification-and-deletion (HEAD `1dbc1e2`, clean tree), performance-and-throughput (HEAD `1dbc1e2`, clean tree)
     - Candidate A1 -- OPERATOR PIN (2026-11-29): the no-path cwd probe and the loader's near-miss rule share ONE casefolded predicate, so `gap-*.json` / `GAP-*.JSON` cwds are never swapped for the bundle
@@ -10,7 +40,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- test_iter433's register-wide `sweep` fixture: 88 s / 82 CPU-s -> 17 s / 36 CPU-s per build, built ONCE per run instead of per worker
     - Candidate B3 -- One cross-worker build for the other expensive module fixtures: iter427 `world` is built 10 times per run, iter421 `all_json` 4 times, iter420 3 times
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 17d433d
   iter-434
     lenses: unknown
     - Candidate A1 -- The installed `radar` ships the register: the built wheel holds 0 of 120 records, so an installed `radar scan .` applies 0 records and exits rc 0 (re-proposal of iter-398 A2)
@@ -2347,4 +2377,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-235 scouted iterations
+238 scouted iterations

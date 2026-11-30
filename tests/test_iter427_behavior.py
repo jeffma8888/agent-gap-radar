@@ -334,12 +334,19 @@ def test_b6_self_scan_carries_no_disclosure():
 def test_iter429_world_runs_no_self_scan(world):
     # iter 429: the repo self-scans live in the cross-worker `_selfscan` cache, so a
     # per-worker `world` copy must target only its own scratch trees, never REPO.
+    # iter 438: BATCHED outlives a module-scoped `world`, so a worker that leaves this
+    # module and comes back rebuilds `world` in a fresh `iter427N` base while the old
+    # base's jobs stay listed. Count only the current base's scans; every other scan
+    # must still sit under a sibling `iter427*` base, and REPO is barred over ALL.
     base = world["t"].parent.resolve()
-    scans = [job for job in BATCHED if job[:1] == ["scan"]]
+    every = {pathlib.Path(job[1]).resolve() for job in BATCHED if job[:1] == ["scan"]}
+    assert REPO not in every
+    scans = [job for job in BATCHED if job[:1] == ["scan"]
+             and pathlib.Path(job[1]).resolve().is_relative_to(base)]
     assert len(scans) >= 3 + 13 + len(NEGATIVES) + len(POSITIVES) + 1, len(scans)
-    targets = {pathlib.Path(job[1]).resolve() for job in scans}
-    assert REPO not in targets
-    assert all(t.is_relative_to(base) for t in targets), sorted(map(str, targets))
+    stray = sorted(str(t) for t in every if not any(
+        t.is_relative_to(b) for b in base.parent.glob("iter427*")))
+    assert not stray, stray
 
 
 # -- 7: --exclude interplay --

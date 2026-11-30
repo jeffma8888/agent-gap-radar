@@ -67,6 +67,12 @@ CLOSURE_DECLARATIONS: dict[str, str] = {
         "can decide closure and the judgement that closes it must be stated."),
 }
 
+#: The one verdict a checkable closure names. A constant rather than a literal at each
+#: site because it is written by `_closure_payload` and read back by `read_closure`, and
+#: the two halves of one hand-off must not be able to spell "closed" differently. It is
+#: the `Verdict.ABSENT` value, kept as a string so this module needs no `checks` import.
+CLOSURE_VERDICT = "ABSENT"
+
 
 def _slug(text: str) -> str:
     keep = [c.lower() if c.isalnum() else "-" for c in text]
@@ -181,7 +187,7 @@ def _closure_payload(check: Check | None, record_glob: str) -> dict:
     checkable = check is not None and check.mitigated_when is not None
     return {
         # The verdict a scan must return, not one it did return: nothing here has run.
-        "verdict": "ABSENT" if checkable else None,
+        "verdict": CLOSURE_VERDICT if checkable else None,
         "rule": ({"recordGlob": record_glob, "field": "check.mitigated_when"}
                  if checkable else None),
         "declaration": CLOSURE_DECLARATIONS["checkable" if checkable else "none"],
@@ -347,17 +353,13 @@ class HandoffInvalid(ValueError):
     """A `prd --after` FILE that is not a prd document; the message has no prefix."""
 
 
-def read_handoff(spelling: str) -> tuple[str, list[tuple[str, bool]]]:
-    """Read back a prd document a build loop finished: `(sourceGap.id, stories)`.
+def _read_prd_document(spelling: str) -> tuple[dict, list[tuple[str, bool]]]:
+    """Read and shape-check one prd document: `(document, [(story id, passes)])`.
 
-    The INPUT side of the document `render_prd` writes, kept beside it so the keys read
-    here are the keys written above. Only `sourceGap.id` and each story's `id`/`passes`
-    are read -- the only keys the selection acts on -- so a loop may reformat or
-    annotate everything else. `passes` must be a JSON BOOLEAN: `1` or `"true"` is a
-    consumer that did not follow the contract, and reading it as done would skip a gap
-    on a claim nobody made. Parsed through `registry.parse_record`, as the scan
-    baseline is, so a story whose `passes` appears twice is refused rather than
-    silently answered by whichever copy came last.
+    The ONE reader behind `prd --after` and `scan --closes`, so both doors agree on
+    what counts as a prd and refuse a non-prd in the same words. Only `sourceGap.id`
+    and each story's `id`/`passes` are validated here -- the keys every prd carries --
+    and each caller reads what else it needs off the returned document.
     """
     path = pathlib.Path(spelling)
     try:
@@ -385,4 +387,45 @@ def read_handoff(spelling: str) -> tuple[str, list[tuple[str, bool]]]:
         if not isinstance(story.get("passes"), bool):
             raise HandoffInvalid(f"stories[{index}].passes is not a JSON boolean")
         read.append((story["id"], story["passes"]))
-    return source["id"], read
+    return doc, read
+
+
+def read_handoff(spelling: str) -> tuple[str, list[tuple[str, bool]]]:
+    """Read back a prd document a build loop finished: `(sourceGap.id, stories)`.
+
+    The INPUT side of the document `render_prd` writes, kept beside it so the keys read
+    here are the keys written above. Only `sourceGap.id` and each story's `id`/`passes`
+    are read -- the only keys the selection acts on -- so a loop may reformat or
+    annotate everything else. `passes` must be a JSON BOOLEAN: `1` or `"true"` is a
+    consumer that did not follow the contract, and reading it as done would skip a gap
+    on a claim nobody made. Parsed through `registry.parse_record`, as the scan
+    baseline is, so a story whose `passes` appears twice is refused rather than
+    silently answered by whichever copy came last.
+    """
+    doc, stories = _read_prd_document(spelling)
+    return doc["sourceGap"]["id"], stories
+
+
+def read_closure(spelling: str) -> tuple[str, str | None]:
+    """Read the closure question a prd poses: `(sourceGap.id, closure verdict)`.
+
+    The input side of `_closure_payload`, for `scan --closes`. The verdict is `None`
+    whenever the document holds no verdict a scan could decide -- the explicit `null`
+    `_closure_payload` writes for a record with no `mitigated_when`, or a `check` or
+    `closure` key that is missing -- because both mean "nothing here says what closed
+    looks like", and the caller refuses either rather than guessing.
+
+    Story `passes` flags are validated (the document must be a prd) but never READ for
+    the answer: closure is asked of the target, not of the loop's self-report.
+    A verdict that is a value `_closure_payload` never writes is refused as a malformed
+    prd, so a hand-edited `"NOT_APPLICABLE"` cannot redefine what "closed" means.
+    """
+    doc, _stories = _read_prd_document(spelling)
+    source = doc["sourceGap"]
+    check = source.get("check")
+    closure = check.get("closure") if isinstance(check, dict) else None
+    verdict = closure.get("verdict") if isinstance(closure, dict) else None
+    if verdict is not None and verdict != CLOSURE_VERDICT:
+        raise HandoffInvalid(f"sourceGap.check.closure.verdict is {verdict!r}, not "
+                             f"{CLOSURE_VERDICT!r} or null")
+    return source["id"], verdict
