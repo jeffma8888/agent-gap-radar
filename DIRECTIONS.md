@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-442
+    lenses: unknown
+    - Candidate A1 -- The last two fresh-vs-FRESH self-scan determinism pairs take iter28's fresh-vs-cached shape (iter265 b5, iter25 b7 `[scan <repo>]`)
+    - Candidate A2 -- test_iter399 b12's working-tree arm reuses the run-wide self-scan cache: 6 fresh self-scans per run -> 3
+    - Candidate A3 -- `_selfscan.cache_key` aliases `--gaps gaps` away, so `scan . --json` and `scan . --gaps gaps --json` stop being two fresh self-scans (re-proposal of iter-441 B2; its beater B1 shipped as `b119be7`)
+    - Candidate A1 -- Publish the `sourceGap.check` object's keys in the consumer contract (retire row 124), held by a two-way derived test
+    - Candidate A2 -- A roadmap row a shipped commit fixed cannot stay `open`: build row 91's `ROADMAP_ROW` brake, with row 144 as its first declaration
+    - Candidate A3 -- `radar <verb> --help` tells the truth about where the register comes from: 1 false help string, 7 blank ones, 0 contract mentions of the bundle
+    winner: A1
+    ship: pending (not yet decided)
   iter-441
     lenses: simplification-and-deletion (HEAD `dd65e0a`, clean tree), performance-and-throughput (HEAD `dd65e0a`, clean tree)
     - Candidate A1 -- Take the 144 `shipped` backlog rows out of PRODUCT.md's index table, and retire rows 64 and 70, which ask for exactly this split
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- `_selfscan` computes byte-identical documents twice because equivalent argv get separate keys: canonicalise `--gaps gaps` away before hashing
     - Candidate B3 -- A self-scan spends 65% of its wall-clock in regex passes the literal prefilter admitted but that never match: publish that cost, then tighten the worst admitter
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED b119be7
   iter-440
     lenses: simplification-and-deletion (HEAD `638e5e5`, clean tree)
     - Candidate A1 -- `scan --exclude ... --prd` records its scan domain in the prd, and `scan --closes` re-applies it, so the closure gate cannot be passed by reading the vendored tree the scan excluded
@@ -2407,4 +2417,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-241 scouted iterations
+242 scouted iterations

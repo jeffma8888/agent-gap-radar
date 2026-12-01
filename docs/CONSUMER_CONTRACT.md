@@ -611,6 +611,35 @@ would be false. This is a SELECTION rule and not a display filter: `list`,
 `list --json`, `report` and `show` keep showing every terminal record, and the
 value published here is passed through unchanged whatever it says.
 
+### The sourceGap.check object -- keys published
+
+The `sourceGap.check` object carries, in emitted order, `id`, `detectability`,
+`declaration`, `reproductionSample`, `manualQuestion`, `closure`. When `reproductionSample` is an
+object it carries `recordGlob`, `badFiles`, `goodFiles`, and, only under
+`--with-fixtures`, `badFixtures` and `goodFixtures` as well. `closure` carries
+`verdict`, `rule` and its own `declaration`, and `rule`, when it is an object,
+carries `recordGlob` and `field`.
+
+`detectability` is one of `automated`, `manual` or `none`. `manualQuestion` is
+present if and only if `detectability` is `manual`: the key is omitted, not set
+to `null`, on every other record, so a reader must test for the key rather than
+for its value. A `manual` or `none` record has no automated check to reproduce
+or close, so its `reproductionSample`, `closure.verdict` and `closure.rule` are
+`null`, and a `none` record's `id` is `null` too. On an `automated` record
+`closure.verdict` is the verdict a scan reads for the mitigation signature, and
+`radar scan --closes` reads that value out of a prd document.
+
+`badFixtures` and `goodFixtures` appear only when the document is built with
+`--with-fixtures`. Their values are maps keyed by file path, so their keys are
+data, not contract, and a reader must not treat them as key names.
+
+Both prd doors emit the same object: the `check` inside `scan --prd`'s
+`sourceGap` is equal to the one `radar prd --gap <id>` emits for the same gap. A
+test derives the key set above from the emitter's bytes over every register
+record, with and without `--with-fixtures`, and compares it in both directions
+with the first paragraph of this section, so an emitted key this document does
+not name reds the suite, and so does a named key the tool does not emit.
+
 ## `radar ingest` - the reverse direction (NOT PLANNED)
 
 **Decided in iteration 16: not planned, and not built.** When that decision was
