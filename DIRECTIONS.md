@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-441
+    lenses: simplification-and-deletion (HEAD `dd65e0a`, clean tree), performance-and-throughput (HEAD `dd65e0a`, clean tree)
+    - Candidate A1 -- Take the 144 `shipped` backlog rows out of PRODUCT.md's index table, and retire rows 64 and 70, which ask for exactly this split
+    - Candidate A2 -- One "swept-in file" filter, `_drop_swept_in`, replaces the twin `_drop_wildcard_lockfiles` / `_drop_wildcard_prose` loops in checks.py
+    - Candidate A3 -- Delete `checks.is_test_path`: the dormancy classifier marks it `test-only`, and no production, tool or prose caller exists
+    - Candidate B1 -- Re-land iter-436's index-only git fixture targets (test_iter394 b5 + test_iter433 `sweep`): the iter-438 de-flake removed the only blocker
+    - Candidate B2 -- `_selfscan` computes byte-identical documents twice because equivalent argv get separate keys: canonicalise `--gaps gaps` away before hashing
+    - Candidate B3 -- A self-scan spends 65% of its wall-clock in regex passes the literal prefilter admitted but that never match: publish that cost, then tighten the worst admitter
+    winner: B1
+    ship: pending (not yet decided)
   iter-440
     lenses: simplification-and-deletion (HEAD `638e5e5`, clean tree)
     - Candidate A1 -- `scan --exclude ... --prd` records its scan domain in the prd, and `scan --closes` re-applies it, so the closure gate cannot be passed by reading the vendored tree the scan excluded
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- One "swept-in file" filter, `_drop_swept_in`, replaces the twin `_drop_wildcard_lockfiles` / `_drop_wildcard_prose` loops in checks.py (re-proposal of iter-434 B1)
     - Candidate B3 -- Delete `checks.is_test_path`: the dormancy classifier marks it `test-only`, and no production caller exists
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED dd65e0a
   iter-439
     lenses: hardening/DX (HEAD `84231bf`, clean tree), integration-and-adoption (HEAD `84231bf`, clean tree)
     - Candidate A1 -- an unreadable directory in a non-git target is silently skipped, so an above-floor PRESENT reads NOT_APPLICABLE and `scan --exit-code` passes rc 0
@@ -2397,4 +2407,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-240 scouted iterations
+241 scouted iterations

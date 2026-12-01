@@ -109,9 +109,13 @@ def _git_target(root: pathlib.Path, files: dict[str, str]) -> pathlib.Path:
     return root
 
 
-def _commit_all(root: pathlib.Path, msg: str) -> None:
+def _staged_target(root: pathlib.Path, files: dict[str, str]) -> pathlib.Path:
+    """Index-only ``_git_target``: radar enumerates ``git ls-files`` (the index), so no commit."""
+    root.mkdir(parents=True)
+    _write(root, files)
+    _git(root, "init", "-q")
     _git(root, "add", "-A")
-    _git(root, "commit", "-q", "-m", msg)
+    return root
 
 
 def _records() -> dict[str, dict]:
@@ -340,26 +344,29 @@ def sweep(tmp_path_factory):
     if subprocess.run(["git", "--version"], capture_output=True).returncode != 0:
         pytest.skip("git unavailable")
     base = tmp_path_factory.mktemp("iter433sweep")
-    targets = {}
-    for gid, rec in _records().items():
-        bad = _side(rec, "bad")
-        if bad:
-            targets[gid] = _git_target(base / gid, bad)
-    ids = sorted(targets)
+    bads = {gid: bad for gid, rec in _records().items() if (bad := _side(rec, "bad"))}
+    ids = sorted(bads)
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        built = list(ex.map(lambda g: _staged_target(base / g, bads[g]), ids))
+    targets = dict(zip(ids, built))
     phase1 = []
     for gid in ids:
         phase1 += [_scan(targets[gid], "--gap", gid, "--exit-code"),
-                   _scan(targets[gid], "--gap", gid, "--prd"),
-                   ["prd", str(REPO), "--gap", gid]]
+                   _scan(targets[gid], "--gap", gid, "--prd")]
     r1 = _pbatch(phase1)
+    # The register-side ``prd`` hand-off runs only where the target-side one failed.
+    failed = [gid for i, gid in enumerate(ids) if r1[2 * i + 1][0] != 0]
+    fallback = dict(zip(failed, _pbatch([["prd", str(REPO), "--gap", g] for g in failed])))
     rc0, handoff = {}, {}
     for i, gid in enumerate(ids):
-        e, sp, pp = r1[3 * i:3 * i + 3]
+        e, sp = r1[2 * i:2 * i + 2]
+        pp = fallback.get(gid)
         rc0[gid] = e[0]
         handoff[gid] = sp[1] if sp[0] == 0 else pp[1]
         assert handoff[gid].strip(), (gid, sp, pp)
         (targets[gid] / "prd.json").write_text(handoff[gid], encoding="utf-8")
-        _commit_all(targets[gid], "handoff")
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        list(ex.map(lambda g: _git(targets[g], "add", "prd.json"), ids))
     phase2 = []
     for gid in ids:
         phase2 += [_scan(targets[gid], "--gap", gid, "--exit-code"),

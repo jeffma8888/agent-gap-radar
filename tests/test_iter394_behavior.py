@@ -69,8 +69,7 @@ def _materialise(root: pathlib.Path, files: dict[str, str], *, git: bool) -> pat
         dest.write_text(text, encoding="utf-8")
     if git:
         _git(root, "init", "-q")
-        _git(root, "add", "-A")
-        _git(root, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture")
+        _git(root, "add", "-A")  # index-only: radar enumerates ``git ls-files`` (the index)
     return root
 
 

@@ -173,6 +173,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 165 | No door verdicts the VISION done-line: after a loop deletes the file that exhibits a prd's source gap, `scan --gap ID --exit-code` reads NOT_APPLICABLE as rc 0, the same rc as a real fix | shipped | Iteration 438: `scan --closes PRD.json` exits 0 only when the prd's source gap scans ABSENT; PRESENT exits 1; any other verdict exits 2 |
 | 166 | An unreadable directory in a non-git target is silently skipped: `chmod 000 sub/` over GAP-020's bad fixture turns an above-floor PRESENT (rc 1) into NOT_APPLICABLE and `scan --exit-code` rc 0, `skipped_files: 0` | shipped | Iteration 439: a walked directory the scan cannot list counts as unread, so an `applies_when` non-match reads UNKNOWN, rc 2, never NOT_APPLICABLE |
 | 167 | `scan --exclude 'vendor/**' --prd` records no exclusion, so `scan --closes` re-reads the vendored copy that mitigates and exits 0 "closed" with zero code written | shipped | Iteration 440: the prd records its scan's `--exclude` globs; `--closes` re-applies them and names them in its output |
+| 168 | The suite is slow (fresh-clone 361 s, preship 343 s of 480 s): test_iter394 b5 and test_iter433 `sweep` spend much of their time on `git commit` spawns radar never reads | shipped | Iteration 441: the git fixture targets of test_iter394 b5 and test_iter433 `sweep` are index-only (no `git commit`), since a git scan enumerates via `git ls-files` |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -226,3 +227,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 438 row 165: `scan --closes PRD.json` exits 0 only when the prd's source gap is ABSENT; deleted code exits 2
 - iter 439 row 166: a non-git scan counts a directory it cannot list as unread; NOT_APPLICABLE becomes UNKNOWN, rc 2
 - iter 440 row 167: a prd records its scan's `--exclude` globs and `--closes` re-applies them; no vendored closure
+- iter 441 row 168: test git targets are index-only (no `git commit`); radar enumerates via `git ls-files`
