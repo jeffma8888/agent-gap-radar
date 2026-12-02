@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-445
+    lenses: integration-and-adoption (HEAD `cf9446a`, clean tree)
+    - Candidate A1 -- A git hook's exported `GIT_INDEX_FILE` / `GIT_DIR` takes over the scan's tracked-file listing: from a `git commit -a` pre-commit hook, `radar scan T --exit-code` goes from rc 1 to rc 0
+    - Candidate A2 -- A SUBDIRECTORY of a git repo whose listing fails still walks gitignored files: row 169 refuses at the root but rc 0 at `T/sub` (iter-444 REV NIT)
+    - Candidate A3 -- Ctrl-C during any verb dumps a 57-line traceback with 9 absolute-machine-path lines and dies by signal, outside the published `EXIT_CODES` (re-proposal of iter-438 B2 / iter-439 A3 / iter-444 B3)
+    - Candidate B1 -- The prd hand-off names its own closure gate: US-002 gains the criterion "`radar scan <target> --closes prd.json` exits 0"
+    - Candidate B2 -- An installed radar's quickstart works from inside your own repo: a README block with no `uv run` and no `--gaps gaps`, held by a test that runs every line
+    - Candidate B3 -- The declared consumer's multi-layer read: `radar list --layer A --layer B` returns ONE ranking over the union instead of silently keeping the last layer
+    winner: B3
+    ship: pending (not yet decided)
   iter-444
     lenses: hardening/DX (HEAD `5ba1989`, clean tree)
     - Candidate A1 -- `radar diff OLD_SCAN.json NEW_SCAN.json`: per-gap verdict transitions between two committed `scan --json` documents, with no checkout needed
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- A real `git sparse-checkout` silently drops the skip-worktree files a check needs: PRESENT rc 1 -> NOT_APPLICABLE rc 0, `uncheckable: []` (re-proposal of iter-433 A3 / iter-439 A2)
     - Candidate B3 -- Ctrl-C on any verb prints a 29-line traceback with absolute machine paths and exits 130, a code outside the published `EXIT_CODES` (0, 1, 2, 141) (re-proposal of iter-438 B2 / iter-439 A3)
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED cf9446a
   iter-443
     lenses: narrative-and-docs (HEAD `c9d98d7`, clean tree), new-capability (HEAD `c9d98d7`, clean tree)
     - Candidate A1 -- OPERATOR HOTFIX pin: render each (gap, shape) prd once, shared by test_iter442_behavior and test_iter442_tester_behavior
@@ -2437,4 +2447,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-244 scouted iterations
+245 scouted iterations

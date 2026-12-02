@@ -294,7 +294,8 @@ def _validate_json(records: int, problems: Sequence[Problem]) -> str:
     })
 
 
-def _list_json(rows: list[ListRow], confidence_floor: int, layer: str | None,
+def _list_json(rows: list[ListRow], confidence_floor: int,
+               layer: str | tuple[str, ...] | None,
                match: str | None = None) -> str:
     """A stable record list for a machine consumer.
 
@@ -326,13 +327,17 @@ def _list_json(rows: list[ListRow], confidence_floor: int, layer: str | None,
     unconditional `"match": null` would move the bytes of every existing
     `list --json` document, and a consumer that never asked for a text filter has
     no domain narrowing to be told about.
+
+    `layer` is an ARRAY only for a union of two or more distinct layers (already in
+    `taxonomy.LAYERS` order, see `_layer_union`), so every single-layer and unfiltered
+    document keeps the string-or-`null` bytes it has always published.
     """
     from .render import json_document
     from .scoring import strongest_source
 
     payload = {
         "confidence_floor": confidence_floor,
-        "layer": layer,
+        "layer": list(layer) if isinstance(layer, tuple) else layer,
         **({"match": match} if match is not None else {}),
         "counts": {
             "total": len(rows),
@@ -457,8 +462,9 @@ def _unknown_layer(layer: str) -> str:
             + ", ".join(LAYERS))
 
 
-def _select_layer(gaps: list[Gap], layer: str | None) -> list[Gap]:
-    """Narrow the record DOMAIN to one layer, or hand it back untouched.
+def _select_layer(gaps: list[Gap],
+                  layer: str | tuple[str, ...] | None) -> list[Gap]:
+    """Narrow the record DOMAIN to one layer (or a union of them), or hand it back.
 
     Applied to the LOADED RECORDS, before `_list_rows`, and that ordering is the whole
     design of this filter rather than an implementation detail. `rank()`/`below_floor()`
@@ -474,8 +480,42 @@ def _select_layer(gaps: list[Gap], layer: str | None) -> list[Gap]:
     the register and not a sample of it: `models.Gap` validates `layer` against
     `taxonomy.LAYERS` at load, so every loaded record falls under exactly one layer and
     concatenating one document per layer reproduces the unfiltered line multiset.
+
+    A tuple (only `list` accepts one, see `_layer_values`) is the UNION, kept here on
+    the loaded records for the same reason: the union is ranked ONCE by the single
+    `rank()`, so a consumer asking for several layers never has to merge per-layer
+    rankings -- a second copy of the priority order across a repo boundary.
     """
-    return gaps if layer is None else [gap for gap in gaps if gap.layer == layer]
+    if layer is None:
+        return gaps
+    wanted = (layer,) if isinstance(layer, str) else layer
+    return [gap for gap in gaps if gap.layer in wanted]
+
+
+def _layer_values(values: list[str] | None) -> str | tuple[str, ...] | None:
+    """Collapse the `append`-ed `--layer` values into what one verb selects on.
+
+    Repeats of ONE value are that value, so `--layer X --layer X` is byte-identical
+    to `--layer X` on every verb. Two or more DISTINCT values stay a tuple in argv
+    order (unvalidated: the unknown-layer refusal names the first bad value in argv
+    order at its usual site) -- and only `list` may reach that site with one. Every
+    other verb is refused by `_dispatch` before anything is read, because `store`'s
+    last-wins silently narrowed `report`/`prd`/`scan` to the last layer typed.
+    """
+    if values is None:
+        return None
+    distinct = tuple(dict.fromkeys(values))
+    return distinct[0] if len(distinct) == 1 else distinct
+
+
+def _layer_union(layers: tuple[str, ...]) -> tuple[str, ...]:
+    """Reorder a validated union into `taxonomy.LAYERS` order.
+
+    DERIVED from the vocabulary rather than argv, so the argv order of the flags
+    cannot move a byte of the document: two consumers asking for the same set get
+    one answer.
+    """
+    return tuple(name for name in LAYERS if name in layers)
 
 
 def _match_fields(gap: Gap) -> list[str]:
@@ -760,8 +800,17 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--json", action="store_true",
                            help="emit the verdict and one object per problem "
                                 "for a machine consumer")
-        if name in ("list", "report"):
-            p.add_argument("--layer", default=None, metavar="L",
+        # `append` on every verb so a repeat is SEEN rather than silently
+        # last-wins; only `list` gives two distinct values a meaning (the union),
+        # and `_dispatch` refuses them on the others.
+        if name == "list":
+            p.add_argument("--layer", action="append", default=None, metavar="L",
+                           help="layer to narrow the listing to; one value "
+                                "from the closed taxonomy that `radar "
+                                "taxonomy` publishes; may be repeated to rank "
+                                "the union of several layers in one listing")
+        if name == "report":
+            p.add_argument("--layer", action="append", default=None, metavar="L",
                            help="layer to narrow the listing to; one value "
                                 "from the closed taxonomy that `radar "
                                 "taxonomy` publishes")
@@ -808,7 +857,7 @@ def build_parser() -> argparse.ArgumentParser:
     # not reshuffled. The SAME selectors `list` narrows with, applied to the loaded
     # records upstream of the citable filter and `rank()`, so the floor rule stays
     # the one partition and a narrowed top is the first ranked row `list` shows.
-    p_prd.add_argument("--layer", default=None, metavar="L",
+    p_prd.add_argument("--layer", action="append", default=None, metavar="L",
                        help="select the top-ranked gap within one layer of the "
                             "closed taxonomy (not with --gap)")
     p_prd.add_argument("--match", default=None, metavar="TEXT",
@@ -833,7 +882,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_scan.add_argument("target", help="path to the repository/service to inspect")
     p_scan.add_argument("--gaps", default=UNTYPED_DOT,
                         help="register location (default: current dir)")
-    p_scan.add_argument("--layer", default=None, metavar="L",
+    p_scan.add_argument("--layer", action="append", default=None, metavar="L",
                         help="layer to narrow the scanned register to; one "
                              "value from the closed taxonomy that `radar "
                              "taxonomy` publishes")
@@ -1137,6 +1186,15 @@ def _dispatch(argv: list[str] | None = None) -> int:
     """
     parser = build_parser()
     args = parser.parse_args(argv)
+    # Collapsed and, off `list`, refused HERE -- ahead of every other argv check and
+    # before any register or target is read -- so a union typed at a verb that cannot
+    # rank one is never answered with a document narrowed to the last layer typed.
+    if args.command in ("list", "report", "prd", "scan"):
+        args.layer = _layer_values(args.layer)
+        if isinstance(args.layer, tuple) and args.command != "list":
+            return _fail(f"--layer takes one value for radar {args.command}; only "
+                         "radar list accepts it repeated (got: "
+                         f"{', '.join(args.layer)})")
 
     # THE SEAM. Everything above this line runs on the no-document paths --
     # `parse_args` has already exited for `--version`, `--help` and all seven
@@ -1519,8 +1577,12 @@ def _dispatch(argv: list[str] | None = None) -> int:
         return _fail("--gap names the record, so it cannot be combined with "
                      "--layer or --match")
     if args.command in ("list", "report", "prd") and args.layer is not None:
-        if args.layer not in LAYERS:
-            return _fail(_unknown_layer(args.layer))
+        named = (args.layer,) if isinstance(args.layer, str) else args.layer
+        unknown = [name for name in named if name not in LAYERS]
+        if unknown:
+            return _fail(_unknown_layer(unknown[0]))
+        if isinstance(args.layer, tuple):
+            args.layer = _layer_union(args.layer)
     # An empty needle is a substring of every field, so `--match ""` would be a
     # filter that silently filters nothing; refuse it rather than publish a
     # narrowed-looking document over the whole register.

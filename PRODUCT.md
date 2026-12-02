@@ -175,6 +175,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 167 | `scan --exclude 'vendor/**' --prd` records no exclusion, so `scan --closes` re-reads the vendored copy that mitigates and exits 0 "closed" with zero code written | shipped | Iteration 440: the prd records its scan's `--exclude` globs; `--closes` re-applies them and names them in its output |
 | 168 | The suite is slow (fresh-clone 361 s, preship 343 s of 480 s): test_iter394 b5 and test_iter433 `sweep` spend much of their time on `git commit` spawns radar never reads | shipped | Iteration 441: the git fixture targets of test_iter394 b5 and test_iter433 `sweep` are index-only (no `git commit`), since a git scan enumerates via `git ls-files` |
 | 169 | A git target whose `git ls-files` fails (no git binary on PATH, a corrupt `.git/index`, a dangling worktree gitfile) silently falls back to the whole-tree walk, so a GITIGNORED file mitigates: GAP-020 goes from an above-floor PRESENT (rc 1) to ABSENT at `ign2.py:1` and `scan --exit-code` rc 0 | shipped | Iteration 444: a target holding a `.git` entry whose listing fails exits 2 with `cannot list the tracked files of git target`; non-git and empty-repo targets keep the walk |
+| 170 | The declared consumer reads the register filtered to a LIST of layers, but `--layer` is single-valued: `list --layer orchestration --layer observability --json` exits 0 keeping only the last layer, and concatenating per-layer calls gets 3 of the union's top 5 wrong | shipped | Iteration 445: `list` unions a repeated `--layer` before the ranking; `report`, `prd` and `scan` refuse two distinct values with exit 2 |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -232,3 +233,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 442 row 124: the contract publishes every `sourceGap.check` key, held two-way against all 120 prd documents
 - iter 443 hotfix suite-speed: both iter442 modules share one session-scoped, memoized render of every prd
 - iter 444 row 169: a git target whose `git ls-files` fails exits 2; it never walks gitignored files into a verdict
+- iter 445 row 170: `list` unions a repeated `--layer` before ranking; other verbs refuse two distinct layers

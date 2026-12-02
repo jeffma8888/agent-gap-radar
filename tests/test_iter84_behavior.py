@@ -498,7 +498,9 @@ def test_b10_the_option_is_on_the_list_subparser_only(capsys):
         main(["show", "GAP-003", "--layer", layer, str(REPO_ROOT)])
     assert exc.value.code == 2
     assert "--layer" in capsys.readouterr().err
-    assert build_parser().parse_args(["prd", "--layer", layer, str(REPO_ROOT)]).layer == layer
+    # Iteration 445: `--layer` is `action="append"` on every verb that declares it, so
+    # the parsed value is the list of values typed (`_dispatch` collapses repeats).
+    assert build_parser().parse_args(["prd", "--layer", layer, str(REPO_ROOT)]).layer == [layer]
 
 
 # ---------------------------------------------------------------------------
@@ -531,25 +533,23 @@ def test_the_oracle_can_fail(capsys):
 # Out of Scope, asserted rather than assumed: a repeatable flag is NOT the surface
 # ---------------------------------------------------------------------------
 
-def test_repeating_the_flag_never_unions_two_layers(capsys):
-    """`--layer A --layer B` must not answer with both layers.
+def test_repeating_the_flag_on_list_unions_two_layers(capsys):
+    """`--layer A --layer B` answers with both layers' records (iteration 445).
 
-    The spec does NOT decide what repeating the flag MEANS (argparse's default is
-    last-wins), so this pins only the half `## Out of Scope` does decide -- "repeatable
-    ... are NOT the surface" -- and deliberately leaves last-wins unpinned. Whatever the
-    answer is, it must be ONE layer's listing, never the union.
+    Iteration 84 left the meaning of a repeat open and pinned only "never the union"
+    under argparse's last-wins; roadmap row 170 DECIDES it: `list` ranks the union of
+    the named layers once, so the lines are exactly both single-layer listings' lines.
     """
     a, b = _two_layers()
     only_a = _lines(_run(capsys, ["list", "--layer", a, str(REPO_ROOT)]))
     only_b = _lines(_run(capsys, ["list", "--layer", b, str(REPO_ROOT)]))
     # premise: the two layers are genuinely different non-empty listings, so "union"
-    # is a distinguishable outcome at all
+    # is distinguishable from either one alone
     assert only_a and only_b and only_a != only_b
     union = collections.Counter(only_a + only_b)
 
     both = _lines(_run(capsys, ["list", "--layer", a, "--layer", b, str(REPO_ROOT)]))
-    assert collections.Counter(both) != union, both
-    assert both in (only_a, only_b), both
+    assert collections.Counter(both) == union, both
 
 
 def test_the_flag_may_follow_the_path(capsys):
