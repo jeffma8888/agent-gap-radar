@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-443
+    lenses: narrative-and-docs (HEAD `c9d98d7`, clean tree), new-capability (HEAD `c9d98d7`, clean tree)
+    - Candidate A1 -- OPERATOR HOTFIX pin: render each (gap, shape) prd once, shared by test_iter442_behavior and test_iter442_tester_behavior
+    - Candidate A2 -- The documented `python3 tools/...` commands crash as typed; publish them as `uv run python tools/...` and add a brake test
+    - Candidate A3 -- README's "What a scan reads" says a git scan reads "exactly the files `git ls-files` lists", but since iter 433 it skips radar's own documents
+    - Candidate B1 -- OPERATOR HOTFIX pin (2026-12-01): render each (gap, shape) prd once, shared by test_iter442_behavior and test_iter442_tester_behavior
+    - Candidate B2 -- `radar diff OLD_SCAN.json NEW_SCAN.json`: per-gap verdict transitions between two committed `scan --json` documents of one target, with no checkout needed
+    - Candidate B3 -- `radar show GAP-X` names the record's closest register lookalike, so the per-gap brief tells a builder which other record to read next (row 119, per-record shape)
+    winner: A1
+    ship: pending (not yet decided)
   iter-442
     lenses: unknown
     - Candidate A1 -- The last two fresh-vs-FRESH self-scan determinism pairs take iter28's fresh-vs-cached shape (iter265 b5, iter25 b7 `[scan <repo>]`)
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate A2 -- A roadmap row a shipped commit fixed cannot stay `open`: build row 91's `ROADMAP_ROW` brake, with row 144 as its first declaration
     - Candidate A3 -- `radar <verb> --help` tells the truth about where the register comes from: 1 false help string, 7 blank ones, 0 contract mentions of the bundle
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED c9d98d7
   iter-441
     lenses: simplification-and-deletion (HEAD `dd65e0a`, clean tree), performance-and-throughput (HEAD `dd65e0a`, clean tree)
     - Candidate A1 -- Take the 144 `shipped` backlog rows out of PRODUCT.md's index table, and retire rows 64 and 70, which ask for exactly this split
@@ -2417,4 +2427,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-242 scouted iterations
+243 scouted iterations

@@ -42,12 +42,17 @@ def _run(*argv: str) -> tuple[int, str, str]:
     return code or 0, out.getvalue(), err.getvalue()
 
 
+def _parse(out: str, gid: str) -> dict:
+    """A prd document must end in `}` plus exactly one newline before it is trusted."""
+    assert out.endswith("}\n") and not out.endswith("\n\n"), gid
+    return json.loads(out)
+
+
 def _prd(gid: str, fixtures: bool = False) -> dict:
     argv = ["prd", str(GAPS), "--gap", gid] + (["--with-fixtures"] if fixtures else [])
     code, out, err = _run(*argv)
     assert code == 0, (gid, fixtures, code, err)
-    assert out.endswith("}\n") and not out.endswith("\n\n"), gid
-    return json.loads(out)
+    return _parse(out, gid)
 
 
 def _ids() -> list[str]:
@@ -122,9 +127,12 @@ def contract() -> str:
 
 
 @pytest.fixture(scope="module")
-def checks() -> dict[str, dict]:
-    """`{gap id: sourceGap.check}` for every register record (no fixtures)."""
-    return {gid: _prd(gid)["sourceGap"]["check"] for gid in _ids()}
+def checks(prd_docs) -> dict[str, dict]:
+    """`{gap id: sourceGap.check}` for every register record (no fixtures).
+
+    Read from the session `prd_docs` renders (tests/conftest.py), never re-rendered here.
+    """
+    return {gid: _parse(prd_docs[(gid, False)], gid)["sourceGap"]["check"] for gid in _ids()}
 
 
 @pytest.fixture(scope="module")
@@ -136,10 +144,10 @@ def by_detectability(checks) -> dict[str, list[str]]:
 
 
 @pytest.fixture(scope="module")
-def fixture_checks(by_detectability) -> dict[str, dict]:
+def fixture_checks(prd_docs, by_detectability) -> dict[str, dict]:
     """`--with-fixtures` checks for the first AND last record of every detectability."""
     picks = sorted({g for ids in by_detectability.values() for g in (ids[0], ids[-1])})
-    return {gid: _prd(gid, fixtures=True)["sourceGap"]["check"] for gid in picks}
+    return {gid: _parse(prd_docs[(gid, True)], gid)["sourceGap"]["check"] for gid in picks}
 
 
 @pytest.fixture(scope="module")

@@ -16,8 +16,9 @@ Structural notes, so this file cannot lie later:
   added key, a removed heading) run against the same functions the live check uses.
 * **Fixture maps are never descended into**: their keys are file paths, not contract.
 * Everything runs in-process through `agent_gap_radar.cli.main`; no subprocess loop.
-  `registry.load_all` is memoized for the 240-document build only, and a premise test
-  rebuilds one record per detectability unmemoized and requires identical bytes.
+  The 240 documents come from the session `prd_docs` fixture (tests/conftest.py), whose
+  build memoizes `registry.load_all`; a premise test rebuilds one record per
+  detectability unmemoized and requires identical bytes.
   No absolute machine path appears here; the repo root is derived from `__file__`.
 """
 
@@ -31,7 +32,6 @@ import re
 
 import pytest
 
-from agent_gap_radar import registry
 from agent_gap_radar.cli import main
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -62,36 +62,14 @@ def _gap_ids() -> list[str]:
     return ids
 
 
-def _memo_load_all(real):
-    """A `load_all` that parses each register once per module, not 480 times.
-
-    Every `prd` call re-reads all records twice; over 240 documents that alone took
-    ~40 s under a loaded host. The memo only elides re-reading unchanged files, and
-    `test_premise_the_memo_is_transparent` proves the bytes are unchanged by it.
-    """
-    memo: dict[str, list] = {}
-
-    def load_all(directory):
-        key = str(directory)
-        if key not in memo:
-            memo[key] = real(directory)
-        return list(memo[key])
-
-    return load_all
-
-
 @pytest.fixture(scope="module")
-def docs() -> dict[tuple[str, bool], str]:
-    """`{(gap id, with_fixtures): emitted prd text}` for every record, both prd shapes."""
-    out: dict[tuple[str, bool], str] = {}
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(registry, "load_all", _memo_load_all(registry.load_all))
-        for gid in _gap_ids():
-            for fixtures in (False, True):
-                rc, text = _run(_prd_argv(gid, fixtures))
-                assert rc == 0, (gid, fixtures, rc)
-                out[(gid, fixtures)] = text
-    return out
+def docs(prd_docs) -> dict[tuple[str, bool], str]:
+    """`{(gap id, with_fixtures): emitted prd text}` for every record, both prd shapes.
+
+    The renders come from the session `prd_docs` fixture in conftest, so this module
+    never re-renders the register the tester module already paid for.
+    """
+    return prd_docs
 
 
 @pytest.fixture(scope="module")

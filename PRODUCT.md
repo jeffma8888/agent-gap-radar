@@ -229,3 +229,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 440 row 167: a prd records its scan's `--exclude` globs and `--closes` re-applies them; no vendored closure
 - iter 441 row 168: test git targets are index-only (no `git commit`); radar enumerates via `git ls-files`
 - iter 442 row 124: the contract publishes every `sourceGap.check` key, held two-way against all 120 prd documents
+- iter 443 hotfix suite-speed: both iter442 modules share one session-scoped, memoized render of every prd
