@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict
 
 from .checks import (CheckOutcome, LocationNote, UNKNOWN_MEANING, Verdict,
                      _read, _relative_posix, _skip_in_scope, file_cache_scope,
-                     iter_files, read_cache_scope, run_check)
+                     iter_files, read_cache_scope, run_check, tracked_files)
 from .models import GAP_ID_RE, Gap
 from .registry import NotARegularFile, RegistryError, read_json_file
 from .render import document, json_document, table
@@ -675,6 +675,10 @@ def scan(gaps: list[Gap], target: pathlib.Path | str,
     if not target.is_dir():
         raise NotADirectoryError(str(target))
 
+    # Probe the enumeration ONCE, before anything is counted or checked: a git
+    # target whose listing fails raises `GitListingFailed` here, so the refusal
+    # comes before any partial document exists rather than surfacing mid-loop.
+    tracked_files(target)
     findings: list[Finding] = []
     uncheckable: list[Gap] = []
     exclude = tuple(sorted(set(exclude)))

@@ -1147,6 +1147,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
     # Every name here is used by some branch below; the module-level helpers
     # import their own, because they are reachable from a caller other than this
     # function and must not depend on it having run.
+    from .checks import GitListingFailed
     from .diff import (diff_json, diff_registers, regression_verdict,
                        render_diff)
     from .prd import (CLOSURE_VERDICT, HandoffInvalid, prd_for, read_closure,
@@ -1301,7 +1302,7 @@ def _dispatch(argv: list[str] | None = None) -> int:
         try:
             result = scan(gaps, args.target, name=args.name,
                           exclude=exclude)
-        except ExclusionEmpty as exc:
+        except (ExclusionEmpty, GitListingFailed) as exc:
             return _fail(str(exc))
         except (NotADirectoryError, OSError):
             return _fail(f"cannot scan target: {args.target}")

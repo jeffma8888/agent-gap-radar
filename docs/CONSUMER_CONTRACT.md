@@ -411,6 +411,19 @@ either: the pinned call still resolves the tracked set, never falling back to th
 hand-maintained skip list, so the scanned domain does not widen and an honest
 target's document is byte-identical before and after.
 
+**A git target whose listing fails is refused, never walked.** A target holding
+a `.git` entry -- a directory or a gitfile, even a dangling one -- promises a
+tracked set, and the whole-tree walk that replaces it off git reads untracked and
+gitignored files, so a gitignored scratch file could mitigate a gap and turn the
+gate green. When `git ls-files` cannot answer for such a target, every scan
+surface (markdown, `--json`, `--prd`, `--exit-code`, `--closes`) exits 2 with an
+empty stdout and one
+`Error: cannot list the tracked files of git target (<reason>); ...` line,
+where the reason is exactly one of `git not found`,
+`git exited <N>: <first stderr line>` or `timed out`. Argv-shape refusals still
+come first. A target with no `.git` entry keeps the walk, whether or not git is
+installed, and so does an empty repository, whose listing succeeds with no files.
+
 **First real target, 2026-08-16: `agent-foundry`** (a 200+-iteration autonomous
 loop whose defects are independently documented, so its ground truth was known
 before the scan ran). Result: 2 PRESENT, 1 ABSENT, 1 NOT_APPLICABLE, 5 MANUAL,

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-444
+    lenses: hardening/DX (HEAD `5ba1989`, clean tree)
+    - Candidate A1 -- `radar diff OLD_SCAN.json NEW_SCAN.json`: per-gap verdict transitions between two committed `scan --json` documents, with no checkout needed
+    - Candidate A2 -- `radar report --void LOCATOR` (and `list --void`): a register-wide retraction what-if that re-derives every citing record's confidence with one source document voided
+    - Candidate A3 -- `radar validate --lookalikes` (advisory, rc unchanged): the register's own near-duplicate pairs at or above a strict cut, closing roadmap row 119's "no surface" gap
+    - Candidate B1 -- When `git ls-files` fails on a git target, the scan silently falls back to a full walk that reads gitignored scratch, so an ignored file can mitigate a gap (PRESENT rc 1 -> ABSENT rc 0)
+    - Candidate B2 -- A real `git sparse-checkout` silently drops the skip-worktree files a check needs: PRESENT rc 1 -> NOT_APPLICABLE rc 0, `uncheckable: []` (re-proposal of iter-433 A3 / iter-439 A2)
+    - Candidate B3 -- Ctrl-C on any verb prints a 29-line traceback with absolute machine paths and exits 130, a code outside the published `EXIT_CODES` (0, 1, 2, 141) (re-proposal of iter-438 B2 / iter-439 A3)
+    winner: B1
+    ship: pending (not yet decided)
   iter-443
     lenses: narrative-and-docs (HEAD `c9d98d7`, clean tree), new-capability (HEAD `c9d98d7`, clean tree)
     - Candidate A1 -- OPERATOR HOTFIX pin: render each (gap, shape) prd once, shared by test_iter442_behavior and test_iter442_tester_behavior
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- `radar diff OLD_SCAN.json NEW_SCAN.json`: per-gap verdict transitions between two committed `scan --json` documents of one target, with no checkout needed
     - Candidate B3 -- `radar show GAP-X` names the record's closest register lookalike, so the per-gap brief tells a builder which other record to read next (row 119, per-record shape)
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 5ba1989
   iter-442
     lenses: unknown
     - Candidate A1 -- The last two fresh-vs-FRESH self-scan determinism pairs take iter28's fresh-vs-cached shape (iter265 b5, iter25 b7 `[scan <repo>]`)
@@ -2427,4 +2437,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-243 scouted iterations
+244 scouted iterations

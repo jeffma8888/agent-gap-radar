@@ -134,7 +134,47 @@ class CheckOutcome:
     skipped_files: int = 0
 
 
-_TRACKED_CACHE: dict[pathlib.Path, frozenset[pathlib.Path] | None] = {}
+class GitListingFailed(Exception):
+    """A target holding a `.git` entry whose `git ls-files` could not answer.
+
+    Deliberately NOT a `ValueError`: `run_check` turns a `ValueError` into one
+    gap's UNKNOWN, and this failure is not about one gap -- it means the scan
+    cannot say which files the project SHIPS, so no verdict over it is sound.
+    Falling back to the walk was measured to be fail-open: the walk reads
+    gitignored scratch, and a gitignored file holding a mitigation turned
+    `scan --exit-code` from 1 to 0 with an empty stderr. So the scan REFUSES.
+    """
+
+    PREFIX = "cannot list the tracked files of git target"
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        super().__init__(f"{self.PREFIX} ({reason}); refusing to walk it instead, "
+                         "because the walk reads untracked and gitignored files")
+
+
+#: Per resolved target: the tracked set, `None` (walk), or the REASON a git
+#: target's listing failed. The reason is cached, never `None`, so a second ask
+#: in the same process refuses again instead of quietly walking.
+_TRACKED_CACHE: dict[pathlib.Path, frozenset[pathlib.Path] | str | None] = {}
+
+
+def _has_git_entry(target: pathlib.Path) -> bool:
+    """True if `target` holds a `.git` directory, gitfile or (dangling) symlink.
+
+    The refusal keys on this ENTRY, not on git being installed: a plain directory
+    has no tracked set to lose, so walking it is the documented behaviour, while a
+    target that declares itself a repository promises one.
+    """
+    entry = target / ".git"
+    return entry.is_symlink() or entry.exists()
+
+
+def _listing_failure(proc: subprocess.CompletedProcess[bytes]) -> str:
+    """The reason text for a non-zero `git ls-files`: its code and first stderr line."""
+    lines = proc.stderr.decode("utf-8", "replace").strip().splitlines()
+    first = lines[0].strip() if lines else ""
+    return f"git exited {proc.returncode}: {first}" if first else f"git exited {proc.returncode}"
 
 
 def tracked_files(target: pathlib.Path) -> frozenset[pathlib.Path] | None:
@@ -145,30 +185,42 @@ def tracked_files(target: pathlib.Path) -> frozenset[pathlib.Path] | None:
     project's code, and findings located inside them are noise that trains a
     reader to distrust the tool. `git ls-files` is the authoritative answer to
     "what is this project", so it is preferred over any hand-maintained skip
-    list; the skip list remains the fallback for a non-git target.
+    list; the skip list remains the fallback for a non-git target and for an
+    empty repository. A target holding a `.git` entry whose listing FAILS raises
+    `GitListingFailed` instead, because walking it would read exactly the files
+    the listing exists to leave out.
 
     Local subprocess only - this keeps the offline contract (no network), and
     the invocation is PINNED against the target's own git configuration: see
     `UNTRUSTED_GIT_SETTINGS` for the settings a scanned tree may not choose.
     """
     key = target.resolve()
-    if key in _TRACKED_CACHE:
-        return _TRACKED_CACHE[key]
-    result: frozenset[pathlib.Path] | None = None
+    if key not in _TRACKED_CACHE:
+        _TRACKED_CACHE[key] = _list_tracked(key)
+    cached = _TRACKED_CACHE[key]
+    if isinstance(cached, str):
+        raise GitListingFailed(cached)
+    return cached
+
+
+def _list_tracked(key: pathlib.Path) -> frozenset[pathlib.Path] | str | None:
+    """One `git ls-files` run: the tracked set, None (walk), or a failure reason."""
     pins = [tok for name in UNTRUSTED_GIT_SETTINGS for tok in ("-c", f"{name}=")]
     try:
         proc = subprocess.run(
             ["git", "-C", str(key), *pins, "ls-files", "-z"],
             capture_output=True, timeout=30)
+    except OSError:
+        failure = "git not found"
+    except subprocess.TimeoutExpired:
+        failure = "timed out"
+    else:
         if proc.returncode == 0:
             names = [n for n in proc.stdout.decode("utf-8", "replace").split("\0") if n]
-            result = frozenset((key / n) for n in names)
-            if not result:
-                result = None  # empty repo: fall back rather than match nothing
-    except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError):
-        result = None
-    _TRACKED_CACHE[key] = result
-    return result
+            # An empty repo falls back to the walk rather than matching nothing.
+            return frozenset((key / n) for n in names) or None
+        failure = _listing_failure(proc)
+    return failure if _has_git_entry(key) else None
 
 
 #: A mitigation found only in a test is not a mitigation. Credited from a test
