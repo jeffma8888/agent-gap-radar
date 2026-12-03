@@ -51,6 +51,7 @@ import pytest
 from agent_gap_radar.cli import main
 from agent_gap_radar.registry import load_all
 from agent_gap_radar.scoring import promotion_options, strongest_source
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 from test_iter02_behavior import _record, _write_register
 from test_iter07_behavior import CLASSES, RUNG, WEIGHT
 
@@ -365,7 +366,12 @@ def _surface_argv(argv: list[str]) -> list[str]:
 def test_b7_no_other_surface_gained_either_key_and_each_stays_byte_stable(name, argv):
     resolved = _surface_argv(argv)
     first_code, first_out, first_err = _run(list(resolved))
-    second_code, second_out, second_err = _run(list(resolved))
+    if resolved[0] == "scan":
+        # fresh-vs-cached: the cached side was computed fresh by some worker this run
+        second_code, second_out, second_err = selfscan(tuple(resolved[2:]),
+                                                       target=resolved[1])
+    else:
+        second_code, second_out, second_err = _run(list(resolved))
     assert first_code == 0, (name, first_code, first_err)
     assert first_err == "" and second_err == "", (name, first_err, second_err)
     assert first_out == second_out, name

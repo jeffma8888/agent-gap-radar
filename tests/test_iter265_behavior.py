@@ -127,11 +127,12 @@ def test_iter265_b4_markdown_still_renders_the_notes_inline(self_scan_json) -> N
 # --------------------------------------------------------------------------------------
 
 def test_iter265_b5_scan_json_is_byte_stable_and_ends_in_exactly_one_newline() -> None:
-    # direct: a byte-stability comparison must compute both sides
+    # direct: the fresh side of a fresh-vs-cached determinism comparison
     first = _radar_bytes("scan", ".", "--gaps", "gaps", "--json")
-    second = _radar_bytes("scan", ".", "--gaps", "gaps", "--json")
-    assert first.returncode == second.returncode == 0
-    assert first.stdout == second.stdout
+    # fresh-vs-cached: the cached side was computed fresh by some worker this run
+    cached_code, cached_out, _ = selfscan(("--gaps", "gaps", "--json"))
+    assert first.returncode == cached_code == 0
+    assert first.stdout == cached_out.encode("utf-8")
     assert first.stderr == b""
     assert first.stdout.endswith(b"\n") and not first.stdout.endswith(b"\n\n")
     json.loads(first.stdout.decode("utf-8"))

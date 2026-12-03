@@ -1,6 +1,26 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-447
+    lenses: unknown
+    - Candidate A1 -- OPERATOR PIN (2026-12-02 rev 08:30): re-land `state/iter-446/UNSHIPPED_477d006.patch` unchanged, which fixes the 600 s post-release cap
+    - Candidate A2 -- Roadmap row 117: delete the hand-spelled `Error: ` writes in the 6 package-importing `tools/` scripts and route each through `cli.fail`
+    - Candidate A3 -- Delete `checks.is_test_path`, the ONLY non-live symbol left in `src/`
+    - Candidate B1 -- OPERATOR PIN (2026-12-02 rev 08:30): re-land `state/iter-446/UNSHIPPED_477d006.patch` unchanged
+    - Candidate B2 -- pin STEP 2, priced: route the 5 remaining PLAIN-READER full self-scans through `_selfscan`, saving about 4 full scans (about 44 CPU-s) on top of B1
+    - Candidate B3 -- price the dominant scan cost term in `tools/scan_cost.py`: count regex passes and NO-MATCH passes, split code vs test
+    winner: A1
+    ship: pending (not yet decided)
+  iter-446
+    lenses: integration-and-adoption (HEAD `7934d75`, clean tree), simplification-and-deletion (HEAD `7934d75`, clean tree)
+    - Candidate P1 -- OPERATOR 2026-12-02 HOTFIX pin: fit the suite well inside preship's 480 s by sharing the last three redundant self-scans
+    - Candidate A1 -- `list --json` carries `problem` and a derived `strongest_locator`, so the declared consumer's PM block takes ONE call
+    - Candidate A2 -- a git hook's exported `GIT_DIR` / `GIT_INDEX_FILE` takes over the scan's tracked-file listing, so `radar scan` called from a hook lists the wrong files
+    - Candidate A0 -- OPERATOR 2026-12-02 HOTFIX pin: suite headroom, done by collapsing the last fresh-vs-FRESH self-scan pairs onto the shared `_selfscan` cache
+    - Candidate B1 -- Delete the 148 `shipped` rows from PRODUCT.md's index table (moving them verbatim under an archive heading), so the planning file drops from 91,511 to 46,765 chars, under the 54,000 wall
+    - Candidate B2 -- Delete `checks.is_test_path` (classifier: `test-only`), and move its 10 test references to the `TEST_PATH_RE` question the scan itself asks
+    winner: P1
+    ship: unknown
   iter-445
     lenses: integration-and-adoption (HEAD `cf9446a`, clean tree)
     - Candidate A1 -- A git hook's exported `GIT_INDEX_FILE` / `GIT_DIR` takes over the scan's tracked-file listing: from a `git commit -a` pre-commit hook, `radar scan T --exit-code` goes from rc 1 to rc 0
@@ -10,7 +30,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- An installed radar's quickstart works from inside your own repo: a README block with no `uv run` and no `--gaps gaps`, held by a test that runs every line
     - Candidate B3 -- The declared consumer's multi-layer read: `radar list --layer A --layer B` returns ONE ranking over the union instead of silently keeping the last layer
     winner: B3
-    ship: pending (not yet decided)
+    ship: PUSHED 7934d75
   iter-444
     lenses: hardening/DX (HEAD `5ba1989`, clean tree)
     - Candidate A1 -- `radar diff OLD_SCAN.json NEW_SCAN.json`: per-gap verdict transitions between two committed `scan --json` documents, with no checkout needed
@@ -2447,4 +2467,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-245 scouted iterations
+247 scouted iterations

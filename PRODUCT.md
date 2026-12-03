@@ -234,3 +234,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 443 hotfix suite-speed: both iter442 modules share one session-scoped, memoized render of every prd
 - iter 444 row 169: a git target whose `git ls-files` fails exits 2; it never walks gitignored files into a verdict
 - iter 445 row 170: `list` unions a repeated `--layer` before ranking; other verbs refuse two distinct layers
+- iter 447 hotfix suite-speed: re-lands iter 446's patch; iter07/25/63/110/265 take one side from `_selfscan`

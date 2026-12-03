@@ -40,6 +40,7 @@ from agent_gap_radar.models import Evidence, Gap
 from agent_gap_radar.registry import load_all
 from agent_gap_radar.render import radar_report
 from agent_gap_radar.scoring import confidence, priority, strongest_source
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 
 #: Repo root, found relative to this file so no absolute machine path appears here.
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -549,6 +550,11 @@ def test_b7_the_other_verbs_are_unchanged_and_gained_no_strongest_source(capsys)
         assert first.err == "", (args, first.err)
         assert first.out, args
         assert STRONGEST_COLUMN not in first.out, args
+        if args[0] == "scan":
+            # fresh-vs-cached: the cached side was computed fresh by some worker this run
+            code, out, _ = selfscan(tuple(args[2:]), target=args[1])
+            assert code == 0 and out == first.out, args
+            continue
         assert main(list(args)) == 0, args
         assert capsys.readouterr().out == first.out, args
 

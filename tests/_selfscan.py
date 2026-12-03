@@ -20,11 +20,17 @@ them observe nothing. A determinism site takes ONE side fresh via `run_direct` a
 other from `selfscan` with the identical argv: the cached document may come from a
 different worker process (another hash seed, fresh module state), which witnesses
 byte-stability at least as strongly as two runs in one process, at half the cost.
+
+Why a keyword-only `target`: an ABSOLUTE scan target changes the document's bytes
+(measured at iter 446), so a determinism site that scans `<abs repo>` may only be served
+a cached side computed with that identical spelling. The default `"."` stays OUT of the
+hashed payload, so every key from before the keyword existed is unchanged.
 """
 
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import io
 import json
@@ -87,14 +93,21 @@ def fingerprint(root: pathlib.Path) -> list[tuple[str, int, int]]:
     return sorted(rows)
 
 
-def cache_key(argv: Sequence[str], root: pathlib.Path = REPO_ROOT) -> str:
-    """sha256 over the argv tuple and the tree fingerprint (behavior 2)."""
-    payload = json.dumps({"argv": list(argv), "tree": fingerprint(root)})
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+def cache_key(argv: Sequence[str], root: pathlib.Path = REPO_ROOT, *,
+              target: str = ".") -> str:
+    """sha256 over the argv tuple, the tree fingerprint and any non-`"."` target.
+
+    The `"."` target is left out of the payload so pre-iter-446 keys stay byte-identical.
+    """
+    fields: dict[str, object] = {"argv": list(argv), "tree": fingerprint(root)}
+    if target != ".":
+        fields["target"] = target
+    return hashlib.sha256(json.dumps(fields).encode("utf-8")).hexdigest()
 
 
-def run_direct(argv: Sequence[str], root: pathlib.Path = REPO_ROOT) -> Result:
-    """The uncached value: in-process `main(["scan", ".", *argv])` with cwd = `root`."""
+def run_direct(argv: Sequence[str], root: pathlib.Path = REPO_ROOT, *,
+               target: str = ".") -> Result:
+    """The uncached value: in-process `main(["scan", target, *argv])` with cwd = `root`."""
     global compute_count
     from agent_gap_radar.cli import main
 
@@ -103,7 +116,7 @@ def run_direct(argv: Sequence[str], root: pathlib.Path = REPO_ROOT) -> Result:
     with contextlib.chdir(root), contextlib.redirect_stdout(out), \
             contextlib.redirect_stderr(err):
         try:
-            code = main(["scan", ".", *argv])
+            code = main(["scan", target, *argv])
         except SystemExit as exc:
             code = exc.code if isinstance(exc.code, int) else 1
     return int(code or 0), out.getvalue(), err.getvalue()
@@ -158,18 +171,22 @@ def _claimer_alive(claim: pathlib.Path) -> bool:
 
 def selfscan(argv: Sequence[str] = (), *, cache_dir: pathlib.Path | None = None,
              root: pathlib.Path = REPO_ROOT,
-             compute: Callable[[Sequence[str], pathlib.Path], Result] = run_direct,
-             wait_seconds: float = WAIT_SECONDS) -> Result:
-    """`(rc, stdout, stderr)` of `radar scan . *argv` at `root`, computed once per key.
+             compute: Callable[..., Result] = run_direct,
+             wait_seconds: float = WAIT_SECONDS, target: str = ".") -> Result:
+    """`(rc, stdout, stderr)` of `radar scan <target> *argv` at `root`, computed once per key.
 
     With no cache directory configured or passed, this is exactly `compute(argv, root)`.
+    `target` reaches `compute` only when it is not `"."`, so a two-argument `compute`
+    (the shape every pre-iter-446 caller and fake uses) keeps working unchanged.
     """
     argv = tuple(argv)
+    if target != ".":
+        compute = functools.partial(compute, target=target)
     directory = cache_dir if cache_dir is not None else _cache_dir
     if directory is None:
         return compute(argv, root)
     directory.mkdir(parents=True, exist_ok=True)
-    key = cache_key(argv, root)
+    key = cache_key(argv, root, target=target)
     entry, claim = directory / f"{key}.json", directory / f"{key}.claim"
     hit = _load(entry)
     if hit is not None:
@@ -195,7 +212,7 @@ def _wait_for(entry: pathlib.Path, claim: pathlib.Path, wait_seconds: float) -> 
 
 
 def _recompute(entry: pathlib.Path, argv: tuple[str, ...], root: pathlib.Path,
-               compute: Callable[[Sequence[str], pathlib.Path], Result]) -> Result:
+               compute: Callable[..., Result]) -> Result:
     """A published entry that does not parse is a miss: compute and overwrite it."""
     value = compute(argv, root)
     _publish(entry, value)

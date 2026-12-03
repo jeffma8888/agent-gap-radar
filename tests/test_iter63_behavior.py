@@ -49,6 +49,7 @@ from agent_gap_radar import checks
 from agent_gap_radar.checks import Verdict, evaluate, run_check
 from agent_gap_radar.registry import load_all
 from agent_gap_radar.scan import scan, scan_json
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 
 #: Repo root, found relative to this file so no absolute machine path is written down.
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -371,6 +372,11 @@ def test_b9_no_live_present_when_evaluation_reports_truncation():
 def test_b9_the_live_scan_stays_deterministic():
     gaps = load_all(REPO_GAPS)
     first = scan_json(scan(gaps, REPO_ROOT))
-    assert scan_json(scan(gaps, REPO_ROOT)) == first, "the scan document must be reproducible"
+    # fresh-vs-cached: the cached side was computed fresh by some worker this run
+    # `--gaps <repo>` (not `<repo>/gaps`) is the key test_iter110 b7 [scan-json] warms;
+    # both spellings were measured byte-equal to this library document at iter 446.
+    code, cached, _ = selfscan(("--gaps", str(REPO_ROOT), "--json"), target=str(REPO_ROOT))
+    assert code in (0, 1), code
+    assert cached == first, "the scan document must be reproducible"
     payload = json.loads(first)
     assert payload["findings"], "anti-vacuity: the live scan produced no findings at all"

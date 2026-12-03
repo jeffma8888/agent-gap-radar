@@ -51,6 +51,7 @@ import pytest
 
 from agent_gap_radar import cli
 
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 from _surface_contract import SurfaceContractError, contract_text, gfm_table
 
 #: Repo root, found relative to this file so no absolute machine path appears here.
@@ -391,12 +392,18 @@ def test_b7_every_success_path_exits_0_and_ends_in_exactly_one_newline(argv):
     determinism across two runs. The HEAD-vs-working-tree byte diff is a stage-level A/B
     and is reported in the tester report.
     """
-    # direct: a determinism comparison must compute both sides
+    # direct: the fresh side of a fresh-vs-cached determinism comparison (scan only)
     first = _run(*argv)
     assert first.returncode == 0, first.stderr
     assert first.stdout, "a success path produced no document"
     assert first.stdout.endswith(b"\n"), "document does not end in a newline"
     assert not first.stdout.endswith(b"\n\n"), "document ends in more than one newline"
+    if argv[0] == "scan":
+        # fresh-vs-cached: the cached side was computed fresh by some worker this run
+        code, out, _ = selfscan(tuple(argv[2:]), target=argv[1])
+        assert out.encode("utf-8") == first.stdout, "two runs of the same verb differ"
+        assert code == first.returncode == 0
+        return
     second = _run(*argv)
     assert second.stdout == first.stdout, "two runs of the same verb differ"
     assert second.returncode == 0
