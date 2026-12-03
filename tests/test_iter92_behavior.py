@@ -57,6 +57,7 @@ import pathlib
 
 import pytest
 
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 from agent_gap_radar import checks
 from agent_gap_radar.cli import main
 from agent_gap_radar.models import STATUSES
@@ -357,8 +358,11 @@ def test_b2_the_published_value_is_the_records_own_over_the_live_register():
     for path in sorted(LIVE_GAPS.glob("*.json")):
         raw = json.loads(path.read_text(encoding="utf-8"))
         stored[raw["id"]] = raw.get("status", DEFAULT_STATUS)
-    target = REPO_ROOT
-    payload = json.loads(scan_json(scan(gaps, target)))
+    # A plain reader: the run-wide cached `scan . --gaps gaps --json` document; the
+    # assertions read only each finding's gap_id and status, never the target's spelling.
+    rc, out, err = selfscan(("--gaps", "gaps", "--json"))
+    assert (rc, err) == (0, ""), (rc, err[:200])
+    payload = json.loads(out)
     assert payload["findings"], "premise: scanning this repo must produce findings"
     for finding in payload["findings"]:
         assert finding["status"] == stored[finding["gap_id"]], finding["gap_id"]

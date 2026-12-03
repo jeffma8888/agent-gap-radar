@@ -49,6 +49,7 @@ import pytest
 from agent_gap_radar import cli, render, scoring
 from agent_gap_radar.models import Gap
 from agent_gap_radar.registry import load_all
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 
 #: Repo root, found relative to this file so no absolute machine path is written down.
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -410,7 +411,8 @@ def test_behavior_9_no_other_verb_prints_the_new_line():
     assert TRAILING_SENTENCE in control and _count_lines(control), \
         "the detector must fire on show before its silence elsewhere means anything"
     for argv in OTHER_VERBS:
-        code, out, err = _run(list(argv))
+        # The scan arm is a plain reader of the run-wide cached `scan . --gaps gaps`.
+        code, out, err = selfscan(argv[2:]) if argv[0] == "scan" else _run(list(argv))
         assert code == 0, (argv, code, err)
         assert err == "", (argv, err)
         assert out, (argv, "empty stdout -- nothing was measured")

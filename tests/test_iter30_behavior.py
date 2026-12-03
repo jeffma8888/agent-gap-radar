@@ -51,6 +51,7 @@ import tempfile
 import pytest
 
 from agent_gap_radar import checks
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 
 #: Repo root, found relative to this file so no absolute machine path is written down.
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -377,7 +378,11 @@ def test_b6_scanning_this_repo_publishes_only_tracked_locators(tmp_path, capsys)
                _git(REPO_ROOT, "ls-files").stdout.splitlines() if line}
     assert tracked, "premise: git ls-files must name files"
 
-    doc = _scan(REPO_ROOT, REPO_ROOT / "gaps", capsys)
+    # A plain reader: the run-wide cached `scan . --gaps gaps` document, held to the same
+    # stream contract `_scan` asserts on a fresh run.
+    rc, doc, err = selfscan(("--gaps", "gaps"))
+    assert (rc, err) == (0, ""), f"rc={rc} stderr={err!r}"
+    assert doc.endswith("\n") and not doc.endswith("\n\n"), "renderer must end in exactly one newline"
 
     locators = {m.group(1) for m in _LOCATOR.finditer(doc)}
     assert locators, "anti-vacuity: the scan of this repo must publish some locator"

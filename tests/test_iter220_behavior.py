@@ -50,6 +50,7 @@ import xml.etree.ElementTree as ElementTree
 import pytest
 
 from agent_gap_radar.cli import main
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 
 # Hard import, never `importorskip`: these constants ARE the iteration's
 # deliverable, so their absence must fail the suite rather than skip it.
@@ -306,13 +307,13 @@ behavior.py` inside the clone, where that module is TRACKED.
 def live_document() -> tuple[int, bytes, str]:
     """The same argv rendered from the LIVE checkout -- the negative control.
 
-    Module-scoped: one whole-register scan, paid once.
+    Module-scoped, and served from the run-wide `_selfscan` cache: at most one
+    whole-register scan of this argv per suite run, shared with every other reader.
     """
-    out, err = io.StringIO(), io.StringIO()
-    with contextlib.chdir(REPO), contextlib.redirect_stdout(out), \
-            contextlib.redirect_stderr(err):
-        code = main(list(MD_ARGV))
-    return code, out.getvalue().encode("utf-8"), err.getvalue()
+    # A plain reader (b3 only hashes and counts), so it takes the run-wide cached
+    # `scan . --gaps gaps` document -- the exact argv of MD_ARGV.
+    code, out, err = selfscan(MD_ARGV[2:])
+    return code, out.encode("utf-8"), err
 
 
 # ------------------------------------------------------------------ behavior 1

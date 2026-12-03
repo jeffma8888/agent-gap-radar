@@ -241,3 +241,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 448 row 171: every published `tools/` command reads `uv run python tools/...`, so none crash as typed
 - iter 449 row 172: `diff` over two `scan --json` files lists every verdict transition; mixed pairs refuse
 - iter 450 row 173: `diff` of two scan documents refuses unequal `--exclude` globs, as `--baseline` does
+- iter 451 hotfix suite-speed: more read-only self-scan tests take their document from `_selfscan`

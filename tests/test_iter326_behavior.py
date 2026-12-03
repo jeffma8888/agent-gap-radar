@@ -17,24 +17,10 @@ import pathlib
 
 import pytest
 
-from agent_gap_radar.cli import main
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-GAPS = REPO / "gaps"
 TESTS = REPO / "tests"
-
-
-# ---------------------------------------------------------------------------
-# helpers
-# ---------------------------------------------------------------------------
-
-def _cli(argv, capsys):
-    try:
-        rc = main(argv) or 0
-    except SystemExit as exc:
-        rc = exc.code if isinstance(exc.code, int) else 1
-    captured = capsys.readouterr()
-    return rc, captured.out, captured.err
 
 
 # ---------------------------------------------------------------------------
@@ -89,7 +75,8 @@ def test_b2_tuple_replacement_expression_works():
 # ---------------------------------------------------------------------------
 
 def test_b4_scan_exit_code_and_stderr_unchanged(capsys):
-    rc, out, err = _cli(["scan", str(REPO), "--gaps", str(GAPS)], capsys)
+    # A plain reader: the run-wide cached `scan . --gaps gaps` (rc, stdout, stderr).
+    rc, out, err = selfscan(("--gaps", "gaps"))
     assert rc == 0, f"expected exit 0; got {rc}; stderr: {err!r}"
     assert out, "stdout must be non-empty"
     assert err == "", f"stderr must be empty on success; got {err!r}"

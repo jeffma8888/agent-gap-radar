@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-451
+    lenses: hardening/DX (HEAD `f8ce589`, clean tree), integration-and-adoption (HEAD `f8ce589`, clean tree)
+    - Candidate P1 -- OPERATOR 2026-12-03 pin: cut the in-tree suite wall to at most 360 s by sharing the remaining read-only live self-scans (tests only, no src change)
+    - Candidate A1 -- the one scan-document reader enforces the closed shape its writer emits: `gap_id` is `GAP-` plus three digits, `verdict` is one of the five, `target_name` has no control characters
+    - Candidate A2 -- a suite-time ratchet: an AST brake that fails when a new test module adds a fresh live self-scan of the repo outside `_selfscan`
+    - Candidate A0 -- OPERATOR pin 2026-12-03: cut the in-tree suite wall to at most 360 s by sharing the remaining read-only live self-scans (tests only, no src change)
+    - Candidate B1 -- `diff` of two scan documents names each side's scan DOMAIN, and `scan --json` records `--gap` the way it already records `--layer` and `--match`
+    - Candidate B2 -- the scan-document mode of `diff` is discoverable from the help surfaces a user actually runs
+    winner: P1
+    ship: pending (not yet decided)
   iter-450
     lenses: new-capability (HEAD `3c665c1`, clean tree), hardening/DX (HEAD `3c665c1`, clean tree)
     - Candidate A1 -- `radar scan T --rev REF`: scan a git target as it stood at a commit, so the OLD side of the shipped `diff A.json B.json` is one command, not a checkout
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- the one scan-document reader enforces the closed shape its writer emits: `gap_id` is `GAP-` plus three digits, `verdict` is one of the five, and `target_name` is printable
     - Candidate B3 -- every refusal is ONE `Error: ` line: `fail()` escapes control characters, so neither typed text nor a committed document's text can push an unprefixed line last (re-proposal of iter-426 B2)
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED f8ce589
   iter-449
     lenses: narrative-and-docs (HEAD `6d80dfa`, clean tree), new-capability (HEAD `6d80dfa`, clean tree)
     - Candidate A1 -- The published reason for `--floor 2` is arithmetically false: confidence 2 is unreachable, 8 above-floor records rest on ONE source, and floor 3 ranks the same 119
@@ -2497,4 +2507,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-250 scouted iterations
+251 scouted iterations

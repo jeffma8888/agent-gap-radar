@@ -45,6 +45,7 @@ import pathlib
 
 import pytest
 
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 from _surface_contract import gfm_table
 from agent_gap_radar import checks
 from agent_gap_radar.checks import UNKNOWN_MEANING, Verdict
@@ -467,8 +468,9 @@ def test_b2_the_legend_carries_the_constant_over_the_committed_register_too():
     """The spec's claim is about bytes emitted on EVERY scan, so one live invocation is
     part of the claim. Drift-proof: the legend is fixed no matter which records exist, so a
     register grown by an unattended research pass cannot red this."""
-    from agent_gap_radar.registry import load_all as _load_all
-    doc = render_scan(scan(_load_all(REPO_ROOT / "gaps"), REPO_ROOT))
+    # A plain reader: the run-wide cached `scan . --gaps gaps` markdown document.
+    rc, doc, err = selfscan(("--gaps", "gaps"))
+    assert (rc, err) == (0, ""), (rc, err[:200])
     assert len(_legend_block(doc)) == 7
     meanings = _legend_meanings(doc)
     assert meanings[Verdict.UNKNOWN.value] == UNKNOWN_MEANING

@@ -17,6 +17,7 @@ import json as _json
 import pathlib
 
 from agent_gap_radar.cli import main
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 GAPS = REPO / "gaps"
@@ -78,8 +79,8 @@ def test_b2_scan_layer_json_has_layer_key(capsys):
 
 
 def test_b2_scan_json_layer_null_when_absent(capsys):
-    rc, out, err = _cli(
-        ["scan", str(REPO), "--gaps", str(GAPS), "--json"], capsys)
+    # A plain reader: the unfiltered document is the run-wide cached `--gaps gaps --json`.
+    rc, out, err = selfscan(("--gaps", "gaps", "--json"))
     assert rc == 0, f"expected exit 0; got {rc}; stderr: {err!r}"
     doc = _json.loads(out)
     assert "layer" in doc, "top-level 'layer' key must be present"

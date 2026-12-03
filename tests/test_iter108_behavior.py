@@ -84,6 +84,7 @@ import sys
 import pytest
 
 from agent_gap_radar import cli, registry
+from _selfscan import selfscan, selfscan_run_cache  # noqa: F401  (autouse: run-wide cache)
 
 #: Repo root, found relative to this file so no absolute machine path is written down.
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -595,7 +596,9 @@ def test_x_the_scan_census_holds_on_a_target_where_checks_actually_fire():
     document with real findings -- the only version of this census that could catch a leak.
     """
     for extra in ([], ["--json"]):
-        code, out, err = run(["scan"] + extra + ["--gaps", str(GAPS_DIR), str(REPO_ROOT)])
+        # A plain reader: served from the run-wide self-scan cache (the hot `--gaps gaps`
+        # keys); no assertion here reads the target's spelling.
+        code, out, err = selfscan(("--gaps", "gaps", *extra))
         assert code == 0, (extra, code, err[:300])
         assert len(out) > 5000, (extra, len(out), "scan document too small to be a real census")
         assert RATIONALE_PREFIX not in out, extra
