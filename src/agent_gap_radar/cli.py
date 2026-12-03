@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 
     from .models import Gap
     from .registry import Problem
-    from .scan import ScanResult
+    from .scan import Baseline, ScanResult
 
 
 def _status_list(statuses: tuple[str, ...]) -> str:
@@ -105,6 +105,56 @@ def _register_arg(path_arg: str) -> str | pathlib.Path:
     except OSError:
         return path_arg
     return BUNDLED_REGISTER
+
+
+def _is_regular_file(spelling: str) -> bool:
+    """Whether `diff`'s argument names a regular file (a scan document side).
+
+    An unanswerable stat (`EACCES` on a parent) counts as "not a file", so the
+    argument falls through to the register path, which owns that refusal today.
+    """
+    try:
+        return pathlib.Path(spelling).is_file()
+    except OSError:
+        return False
+
+
+def _diff_scan_documents(old: str, new: str, *, as_json: bool, exit_code: bool) -> int:
+    """`radar diff OLD.json NEW.json`: report verdict transitions, or refuse.
+
+    `--exit-code` is refused BEFORE either file is read: the regression rule for a
+    target already has one spelling (`scan --exit-code --baseline`), and a second
+    rule over the same two documents could disagree with it. Both sides are then
+    read by `load_baseline` -- the one scan-document parser, so a document this
+    verb accepts is exactly one `--baseline` accepts -- OLD first, and every check
+    runs before a byte is written, so stdout stays empty on each refusal.
+    """
+    from .diff import diff_scans, render_scan_diff, scan_diff_json
+    from .scan import BaselineError, load_baseline
+
+    if exit_code:
+        return _fail("--exit-code gates a register pair only; for two scan "
+                     "documents the regression gate is radar scan --exit-code "
+                     "--baseline")
+    sides: list[Baseline] = []
+    for spelling in (old, new):
+        try:
+            side = load_baseline(spelling)
+        except BaselineError as exc:
+            return _fail(str(exc))
+        # A repeated id has no single verdict to compare, and silently keeping one
+        # copy would report a transition the document does not assert.
+        if side.has_repeated_ids:
+            return _fail(f"not a scan document: {spelling}")
+        sides.append(side)
+    old_side, new_side = sides
+    if old_side.target_name != new_side.target_name:
+        return _fail(f"scan target mismatch: {old_side.target_name} (old) vs "
+                     f"{new_side.target_name} (new)")
+    comparison = diff_scans(old_side, new_side)
+    sys.stdout.write(scan_diff_json(comparison) if as_json
+                     else render_scan_diff(comparison))
+    return EXIT_OK
 
 
 def _resolve(path_arg: str | pathlib.Path) -> pathlib.Path:
@@ -1022,8 +1072,13 @@ def build_parser() -> argparse.ArgumentParser:
     # whichever register sits in its own working directory -- a silent wrong answer,
     # not an error. A diff with a defaulted side is that shape twice, and it would
     # compare a register against itself and report "nothing changed".
-    p_diff.add_argument("old", help="register state to compare FROM")
-    p_diff.add_argument("new", help="register state to compare TO")
+    # Either both sides are register states or both are `scan --json` files; the
+    # KIND is read off the filesystem (two regular files = two scan documents), so
+    # no flag can disagree with the paths it names.
+    p_diff.add_argument("old", help="register state, or a scan --json file, to "
+                                    "compare FROM")
+    p_diff.add_argument("new", help="register state, or a scan --json file, to "
+                                    "compare TO")
     # Same help wording as `scan --json` deliberately: one machine surface should not
     # read as a different KIND of thing on a neighbouring verb. Not mutually exclusive
     # with anything: `--exit-code` below COMPOSES with it, because the verdict is about
@@ -1524,6 +1579,18 @@ def _dispatch(argv: list[str] | None = None) -> int:
         return EXIT_GAPS_PRESENT if verdict else EXIT_OK
 
     if args.command == "diff":
+        # Two regular files are two `scan --json` documents; one of each is refused
+        # rather than guessed, so a mistyped side is named instead of read as the
+        # wrong KIND. Neither-a-file keeps the register path and its exact bytes.
+        old_is_file, new_is_file = _is_regular_file(args.old), _is_regular_file(args.new)
+        if old_is_file != new_is_file:
+            return _fail(
+                "diff compares two register states or two scan --json files, not "
+                f"one of each: {args.old if old_is_file else args.new} is a regular "
+                f"file and {args.new if old_is_file else args.old} is not")
+        if old_is_file:
+            return _diff_scan_documents(args.old, args.new, as_json=args.json,
+                                        exit_code=args.exit_code)
         # Both sides load BEFORE anything is written, so a failure on either side
         # leaves stdout empty rather than half a document.
         try:

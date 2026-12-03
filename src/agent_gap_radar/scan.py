@@ -285,6 +285,20 @@ class Baseline:
     #: The `--exclude` globs the baseline was written under, sorted and deduplicated;
     #: `()` when its document has no `exclude` key, which every flagless scan omits.
     exclude: tuple[str, ...] = ()
+    #: Every finding as `(gap_id, verdict)`, in DOCUMENT order and with repeats kept.
+    #: Kept raw rather than as a map so the reader stays the one parser: `diff` over
+    #: two scan documents needs each id's verdict, and it must be able to SEE a
+    #: repeated id (`has_repeated_ids`) instead of a dict silently keeping one copy.
+    verdicts: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def has_repeated_ids(self) -> bool:
+        """True when some gap id carries two findings, so no single verdict is its own.
+
+        Derived from `scanned` (the deduplicated id set) rather than by a second walk,
+        so the two cannot disagree about which ids the document holds.
+        """
+        return len(self.verdicts) != len(self.scanned)
 
 
 class ExclusionEmpty(Exception):
@@ -370,7 +384,8 @@ def load_baseline(spelling: str) -> Baseline:
     scanned = frozenset(f.gap_id for f in parsed.findings)
     return Baseline(spelling=spelling, target_name=parsed.target_name,
                     present=present, scanned=scanned,
-                    exclude=tuple(sorted(set(parsed.exclude.globs))))
+                    exclude=tuple(sorted(set(parsed.exclude.globs))),
+                    verdicts=tuple((f.gap_id, f.verdict) for f in parsed.findings))
 
 
 def new_since_baseline(result: ScanResult, confidence_floor: int,

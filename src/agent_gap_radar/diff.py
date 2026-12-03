@@ -46,11 +46,15 @@ duplicate-id gate -- this module deliberately does not carry a second one.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from .models import Gap
 from .render import document, json_document
 from .scoring import CONFIDENCE_FLOOR_DEFAULT, confidence, priority, rank, source_documents
 from .taxonomy import citable_statuses, terminal_statuses
+
+if TYPE_CHECKING:  # annotation only: comparing two scan documents never runs a scan
+    from .scan import Baseline
 
 #: The compared fields, in the ONE order the report emits them. A single tuple
 #: rather than a per-section decision, so the nested lines of every changed record
@@ -390,3 +394,96 @@ def diff_json(diff: RegisterDiff) -> str:
     # sequence above is the published one and this verb cannot drift from
     # `scan --json` or `list --json` by carrying its own copy of the expression.
     return json_document(payload)
+
+
+@dataclass(frozen=True)
+class VerdictChange:
+    """One gap whose verdict differs between two scan documents of one target."""
+
+    gap_id: str
+    old: str
+    new: str
+
+
+@dataclass(frozen=True)
+class ScanDiff:
+    """Verdict transitions between two `scan --json` documents of ONE target.
+
+    WHY ONLY `verdict` IS COMPARED
+    A report-only consumer records one scan verdict per iteration and needs the
+    TRANSITIONS (NOT_APPLICABLE -> PRESENT, ABSENT -> MANUAL, ...). Confidence,
+    priority, the floor and the locator lists all move for reasons that are not a
+    change in the target, so comparing them would bury the one fact asked for.
+
+    WHY NO FLOOR IS APPLIED
+    Every finding on both sides is compared, `below_floor` ones included: a floor
+    filter here would silently drop below-floor findings, which the register's core
+    invariant forbids, and the floor changes no verdict anyway.
+    """
+
+    target_name: str
+    old_path: str
+    new_path: str
+    old_count: int
+    new_count: int
+    changed: tuple[VerdictChange, ...]
+    only_in_old: tuple[tuple[str, str], ...]
+    only_in_new: tuple[tuple[str, str], ...]
+
+
+def diff_scans(old: Baseline, new: Baseline) -> ScanDiff:
+    """Compare two already-loaded scan documents. Pure: no file is read.
+
+    The caller has refused a target mismatch and a repeated gap id on either side
+    before calling, so each side's `verdicts` is a function of the gap id here.
+    Every list is sorted by gap id in plain string order, so swapping the two
+    sides swaps `old`/`new` and the two only-in lists and changes nothing else.
+    """
+    old_map, new_map = dict(old.verdicts), dict(new.verdicts)
+    changed = tuple(VerdictChange(gap_id, old_map[gap_id], new_map[gap_id])
+                    for gap_id in sorted(old_map.keys() & new_map.keys())
+                    if old_map[gap_id] != new_map[gap_id])
+    return ScanDiff(
+        target_name=old.target_name, old_path=old.spelling, new_path=new.spelling,
+        old_count=len(old.verdicts), new_count=len(new.verdicts), changed=changed,
+        only_in_old=tuple((g, old_map[g]) for g in sorted(old_map.keys() - new_map.keys())),
+        only_in_new=tuple((g, new_map[g]) for g in sorted(new_map.keys() - old_map.keys())))
+
+
+def render_scan_diff(diff: ScanDiff) -> str:
+    """The markdown verdict-transition report, ending in exactly one newline.
+
+    Every section is always present (`_section`), so "no gap moved" reads as
+    `Verdict changed (0)` / `None.` rather than as a report that did not look.
+    """
+    lines: list[str] = [
+        f"# Scan diff: {diff.target_name}",
+        "",
+        f"Old: {diff.old_path} -- {diff.old_count} finding(s). "
+        f"New: {diff.new_path} -- {diff.new_count} finding(s).",
+        "",
+    ]
+    lines += _section("Verdict changed", len(diff.changed),
+                      [f"- {c.gap_id}: {c.old} -> {c.new}" for c in diff.changed])
+    lines += _section("Only in old", len(diff.only_in_old),
+                      [f"- {g}: {v}" for g, v in diff.only_in_old])
+    lines += _section("Only in new", len(diff.only_in_new),
+                      [f"- {g}: {v}" for g, v in diff.only_in_new])
+    return document(lines)
+
+
+def scan_diff_json(diff: ScanDiff) -> str:
+    """The same comparison as a stable object, read from the one `ScanDiff`.
+
+    Same entries and order as `render_scan_diff`, so the two surfaces cannot
+    disagree; no `score` key at any depth, for the reason `diff_json` gives.
+    """
+    return json_document({
+        "target_name": diff.target_name,
+        "old": {"path": diff.old_path, "findings": diff.old_count},
+        "new": {"path": diff.new_path, "findings": diff.new_count},
+        "changed": [{"gap_id": c.gap_id, "old": c.old, "new": c.new}
+                    for c in diff.changed],
+        "only_in_old": [{"gap_id": g, "verdict": v} for g, v in diff.only_in_old],
+        "only_in_new": [{"gap_id": g, "verdict": v} for g, v in diff.only_in_new],
+    })

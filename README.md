@@ -39,6 +39,7 @@ uv run radar taxonomy --json     # the same vocabularies as one object, for a co
 uv run radar diff OLD NEW        # what changed between two register states (two directories you materialise)
 uv run radar diff OLD NEW --json  # the same comparison as a stable object, for a machine consumer
 uv run radar diff OLD NEW --exit-code  # same document, but exit 1 when NEW lost a record or reopened a gap, 2 when OLD is an empty baseline
+uv run radar diff old-scan.json new-scan.json  # two committed `scan --json` documents of one target: verdict transitions only (add --json for an object)
 
 uv run radar scan ../my-service --gaps gaps          # which gaps does THIS repo have?
 uv run radar scan ../my-service --gaps gaps --json   # the same, for a CI gate
@@ -142,7 +143,7 @@ The payload declares whether the gap is statically detectable at all -- and wher
 
 The register grows: unattended research passes propose records and the gate above decides which land. For the current contents run `uv run radar list .`, one line per record with below-floor rows flagged, or `uv run radar report .`, which prints the count, the ranking, and the below-floor section separately. Counts are deliberately not restated here, because a hand-maintained summary of a machine-updated source decays silently and then misleads with authority.
 
-To review what a pass actually changed, `radar diff OLD NEW` compares two register states you materialise yourself: records added, records removed, and for records on both sides the changes in a closed set of ten fields -- `status`, `layer`, `gap_type`, the three `priority` inputs, the two derived scores, the citation count, and the distinct source documents (`sources`, each locator normalised exactly as `confidence` counts it). Free prose is never compared, so a rewording is not a change, and the two derived scores are printed as separate lines, never blended. There is deliberately no git integration: it takes two directories, so the tool has no opinion about how you produced them.
+To review what a pass actually changed, `radar diff OLD NEW` compares two register states you materialise yourself: records added, records removed, and for records on both sides the changes in a closed set of ten fields -- `status`, `layer`, `gap_type`, the three `priority` inputs, the two derived scores, the citation count, and the distinct source documents (`sources`, each locator normalised exactly as `confidence` counts it). Free prose is never compared, so a rewording is not a change, and the two derived scores are printed as separate lines, never blended. There is deliberately no git integration: it takes two directories, so the tool has no opinion about how you produced them. Given two regular files instead, it reads them as two `scan --json` documents of the same target and lists only verdict transitions (`Verdict changed`, `Only in old`, `Only in new`), applying no confidence floor; it is a report, not a gate, so it refuses `--exit-code`.
 
 For the current record count and the layers they span, run `uv run radar list .`. `GAP-010` is retained *below* the confidence floor as a worked example of the ladder doing its job.
 

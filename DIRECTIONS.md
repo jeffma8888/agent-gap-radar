@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-449
+    lenses: narrative-and-docs (HEAD `6d80dfa`, clean tree), new-capability (HEAD `6d80dfa`, clean tree)
+    - Candidate A1 -- The published reason for `--floor 2` is arithmetically false: confidence 2 is unreachable, 8 above-floor records rest on ONE source, and floor 3 ranks the same 119
+    - Candidate A2 -- `scan --help` says `--gaps` defaults to "current dir" and the Defaults table says `path` = `.`, but an installed radar outside a register reads its bundled copy; 7 arguments have no help at all
+    - Candidate A3 -- Roadmap rows 81 and 144 still read `open` though `d15a7a8` (iter 307) and `533ee74` (iter 308) fixed them; flip both and land row 91's first `ROADMAP_ROW` brake
+    - Candidate B1 -- `radar scan T1 T2 ...` (or a matrix over N committed `scan --json` docs): which above-floor PRESENT gaps recur across a builder's repos
+    - Candidate B2 -- `radar diff OLD_SCAN.json NEW_SCAN.json`: the full verdict-transition table between two committed scans of one target, with no checkout
+    - Candidate B3 -- `radar scan T --rev REF`: scan a git target as it stood at any commit, so a baseline (and a B2 comparison) is one command, not a checkout
+    winner: B2
+    ship: pending (not yet decided)
   iter-448
     lenses: performance-and-throughput (HEAD `997ae08`, clean tree), narrative-and-docs (HEAD `997ae08`, clean tree)
     - Candidate A1 -- Line-local regex fast path: a pattern that provably cannot match `\n` searches only the lines that hold its required literal, not the whole file
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- Four published `python3 tools/...` commands crash as typed; publish them in the `uv run python tools/...` form and add a brake
     - Candidate B3 -- README "What a scan reads" says a git scan reads "exactly the files `git ls-files` lists", but the scanner also skips radar's own scan documents and prd hand-offs
     winner: B2
-    ship: pending (not yet decided)
+    ship: PUSHED 6d80dfa
   iter-447
     lenses: unknown
     - Candidate A1 -- OPERATOR PIN (2026-12-02 rev 08:30): re-land `state/iter-446/UNSHIPPED_477d006.patch` unchanged, which fixes the 600 s post-release cap
@@ -2477,4 +2487,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-248 scouted iterations
+249 scouted iterations
