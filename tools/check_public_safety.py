@@ -72,7 +72,7 @@ REAL NAMES AND EMPLOYER TOKENS ARE DELIBERATELY NOT CHECKED. A word list of the 
 repository must not contain IS the leak it claims to prevent.
 
 Usage:
-    python3 tools/check_public_safety.py [repo_root]
+    uv run python tools/check_public_safety.py [repo_root]
 
 Exit codes: 0 every shippable file is clean, 1 at least one finding, 2 the scan cannot be trusted
 (bad usage, a rule that fails its own samples, an empty domain, or a file it could not read).

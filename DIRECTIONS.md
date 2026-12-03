@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-448
+    lenses: performance-and-throughput (HEAD `997ae08`, clean tree), narrative-and-docs (HEAD `997ae08`, clean tree)
+    - Candidate A1 -- Line-local regex fast path: a pattern that provably cannot match `\n` searches only the lines that hold its required literal, not the whole file
+    - Candidate A2 -- Retired-pin STEP 2, extended: share the last plain-reader full scans, including iter25 b1's subprocess control
+    - Candidate A3 -- `tools/scan_cost.py` counts the dominant term: regex passes, no-match passes, and characters handed to regex
+    - Candidate B1 -- Roadmap rows 81 and 144 still read `open`, though iter 307 and iter 308 shipped their fixes; flip both and land row 91's first `ROADMAP_ROW` brake
+    - Candidate B2 -- Four published `python3 tools/...` commands crash as typed; publish them in the `uv run python tools/...` form and add a brake
+    - Candidate B3 -- README "What a scan reads" says a git scan reads "exactly the files `git ls-files` lists", but the scanner also skips radar's own scan documents and prd hand-offs
+    winner: B2
+    ship: pending (not yet decided)
   iter-447
     lenses: unknown
     - Candidate A1 -- OPERATOR PIN (2026-12-02 rev 08:30): re-land `state/iter-446/UNSHIPPED_477d006.patch` unchanged, which fixes the 600 s post-release cap
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- pin STEP 2, priced: route the 5 remaining PLAIN-READER full self-scans through `_selfscan`, saving about 4 full scans (about 44 CPU-s) on top of B1
     - Candidate B3 -- price the dominant scan cost term in `tools/scan_cost.py`: count regex passes and NO-MATCH passes, split code vs test
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 997ae08
   iter-446
     lenses: integration-and-adoption (HEAD `7934d75`, clean tree), simplification-and-deletion (HEAD `7934d75`, clean tree)
     - Candidate P1 -- OPERATOR 2026-12-02 HOTFIX pin: fit the suite well inside preship's 480 s by sharing the last three redundant self-scans
@@ -2467,4 +2477,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-247 scouted iterations
+248 scouted iterations

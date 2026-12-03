@@ -36,7 +36,7 @@ paths -- so neither output form carries any path at all. Paths are used as CACHE
 counted; the document publishes only how MANY there were.
 
 Usage:
-    python3 tools/scan_cost.py [--target DIR] [--gaps DIR] [--json]
+    uv run python tools/scan_cost.py [--target DIR] [--gaps DIR] [--json]
 
 Exit codes: 0 the census was emitted, 2 a usage error (a --target or --gaps that is not a
 directory, a register that will not load, or a register holding zero records).

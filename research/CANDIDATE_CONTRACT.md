@@ -172,7 +172,7 @@ vendored code or gitignored scratch.
 ## Self-verify before you finish
 
 ```
-cd <repo> && python3 tools/promote.py --inbox <inbox> --gaps gaps
+cd <repo> && uv run python tools/promote.py --inbox <inbox> --gaps gaps
 ```
 
 Dry run by default. It prints `ACCEPT` or `REJECT` with the reason for every

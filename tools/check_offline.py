@@ -45,7 +45,7 @@ Offline and self-contained by contract: standard library only, and it neither im
 needs the package it guards, so it still runs on a tree whose package does not import.
 
 Usage:
-    python3 tools/check_offline.py [REPO_ROOT]
+    uv run python tools/check_offline.py [REPO_ROOT]
 
 Exit codes: 0 no violations, 1 at least one violation, 2 bad usage or a file that could not
 be read or parsed -- an unread file is not a cleared file.
@@ -233,7 +233,7 @@ def report_lines(repo: pathlib.Path, findings: tuple[Violation, ...]) -> list[st
 
 
 def main(argv: list[str]) -> int:
-    """`python3 tools/check_offline.py [REPO_ROOT]`, mirroring `tools/roadmap_integrity.py`.
+    """`uv run python tools/check_offline.py [REPO_ROOT]`, mirroring `tools/roadmap_integrity.py`.
 
     Refusals go to stderr with the repo's published `Error: ` prefix and exit 2; stdout
     carries only the document. Exit 2 also covers a domain file that cannot be read or

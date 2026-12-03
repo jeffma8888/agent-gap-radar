@@ -150,13 +150,13 @@ The first-party records cite specific incidents in [agent-failure-modes](https:/
 
 ## Checking the citations
 
-Locators are verified out of band, never in the test suite: `python3 tools/check_locators.py gaps` for reachability, and `python3 tools/verify_quotes.py --gaps gaps` to confirm each quote is verbatim on the page it cites. The suite is offline by contract, and a test that needs the network fails on a plane and in CI without egress, which teaches a team to ignore red. Both tools read the register at run time, so neither claim needs to be restated in prose to stay true.
+Locators are verified out of band, never in the test suite: `uv run python tools/check_locators.py gaps` for reachability, and `uv run python tools/verify_quotes.py --gaps gaps` to confirm each quote is verbatim on the page it cites. The suite is offline by contract, and a test that needs the network fails on a plane and in CI without egress, which teaches a team to ignore red. Both tools read the register at run time, so neither claim needs to be restated in prose to stay true.
 
 ## Design constraints
 
 Offline-first: no network access at runtime or in tests. One runtime dependency (pydantic v2). Deterministic output, so a report can be committed and diffed. Python 3.12+, uv-managed.
 
-Cost claims are re-derived, never remembered: `python3 tools/scan_cost.py --json` counts one real scan -- gap records, content-rule evaluations, file decodes against distinct decoded paths, literal-set proofs, and the distinct evaluation keys under each candidate memo key. It publishes counts and never durations, because a duration is not reproducible on another machine and a committed one decays while still looking precise, and it prints to stdout rather than writing a file, for the same reason.
+Cost claims are re-derived, never remembered: `uv run python tools/scan_cost.py --json` counts one real scan -- gap records, content-rule evaluations, file decodes against distinct decoded paths, literal-set proofs, and the distinct evaluation keys under each candidate memo key. It publishes counts and never durations, because a duration is not reproducible on another machine and a committed one decays while still looking precise, and it prints to stdout rather than writing a file, for the same reason.
 
 ## Part of a pipeline
 

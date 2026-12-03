@@ -34,7 +34,7 @@ claim would fire on exactly the layout the split produces.
 Offline by contract: the only subprocess is a local `git log` inside this checkout.
 
 Usage:
-    python3 tools/roadmap_integrity.py [ROADMAP]
+    uv run python tools/roadmap_integrity.py [ROADMAP]
 
 The archive is never an argument: it is discovered beside ROADMAP by name, so a copy of the
 roadmap under a scratch directory is checked alone unless a copy of the archive sits with it.

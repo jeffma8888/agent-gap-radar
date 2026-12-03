@@ -11,7 +11,7 @@ The VERDICT logic is nonetheless reachable from an offline suite, through `main`
 that line makes every summary, refusal and exit code provable with no socket.
 
 Usage:
-    python3 tools/check_locators.py [gaps_dir]
+    uv run python tools/check_locators.py [gaps_dir]
 
 Exit codes: 0 every CHECKED locator resolves, 1 at least one does not, 2 bad usage or nothing was checkable.
 """

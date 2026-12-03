@@ -13,9 +13,9 @@ reachable -- `verify` takes `fetch` as a seam and `page_text` normalises a page 
 string -- so the four verdicts, the PARTIAL window, the non-URL refusal and the exit code
 are all provable with no socket.
 
-    python3 tools/verify_quotes.py --gaps gaps
-    python3 tools/verify_quotes.py --inbox <dir>              # report only
-    python3 tools/verify_quotes.py --inbox <dir> --partition   # act per record
+    uv run python tools/verify_quotes.py --gaps gaps
+    uv run python tools/verify_quotes.py --inbox <dir>              # report only
+    uv run python tools/verify_quotes.py --inbox <dir> --partition   # act per record
 
 Exit 0 if every quote verifies, 1 if any did not, 2 on a usage error.
 
