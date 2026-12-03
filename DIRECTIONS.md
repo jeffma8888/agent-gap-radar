@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-450
+    lenses: new-capability (HEAD `3c665c1`, clean tree), hardening/DX (HEAD `3c665c1`, clean tree)
+    - Candidate A1 -- `radar scan T --rev REF`: scan a git target as it stood at a commit, so the OLD side of the shipped `diff A.json B.json` is one command, not a checkout
+    - Candidate A2 -- `radar validate --fixtures`: the register gate runs every automated check against its own two-sided sample, so a check that cannot fire is refused at the door
+    - Candidate A3 -- `radar matrix A.json B.json ...`: which above-floor PRESENT gaps recur across N committed `scan --json` documents of a builder's repos
+    - Candidate B1 -- `radar diff A.json B.json` refuses two scan documents read under different `--exclude` globs, as `scan --baseline` already does
+    - Candidate B2 -- the one scan-document reader enforces the closed shape its writer emits: `gap_id` is `GAP-` plus three digits, `verdict` is one of the five, and `target_name` is printable
+    - Candidate B3 -- every refusal is ONE `Error: ` line: `fail()` escapes control characters, so neither typed text nor a committed document's text can push an unprefixed line last (re-proposal of iter-426 B2)
+    winner: B1
+    ship: pending (not yet decided)
   iter-449
     lenses: narrative-and-docs (HEAD `6d80dfa`, clean tree), new-capability (HEAD `6d80dfa`, clean tree)
     - Candidate A1 -- The published reason for `--floor 2` is arithmetically false: confidence 2 is unreachable, 8 above-floor records rest on ONE source, and floor 3 ranks the same 119
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- `radar diff OLD_SCAN.json NEW_SCAN.json`: the full verdict-transition table between two committed scans of one target, with no checkout
     - Candidate B3 -- `radar scan T --rev REF`: scan a git target as it stood at any commit, so a baseline (and a B2 comparison) is one command, not a checkout
     winner: B2
-    ship: pending (not yet decided)
+    ship: PUSHED 3c665c1
   iter-448
     lenses: performance-and-throughput (HEAD `997ae08`, clean tree), narrative-and-docs (HEAD `997ae08`, clean tree)
     - Candidate A1 -- Line-local regex fast path: a pattern that provably cannot match `\n` searches only the lines that hold its required literal, not the whole file
@@ -2487,4 +2497,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-249 scouted iterations
+250 scouted iterations

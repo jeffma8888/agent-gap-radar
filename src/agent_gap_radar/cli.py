@@ -130,7 +130,7 @@ def _diff_scan_documents(old: str, new: str, *, as_json: bool, exit_code: bool) 
     runs before a byte is written, so stdout stays empty on each refusal.
     """
     from .diff import diff_scans, render_scan_diff, scan_diff_json
-    from .scan import BaselineError, load_baseline
+    from .scan import BaselineError, load_baseline, render_globs
 
     if exit_code:
         return _fail("--exit-code gates a register pair only; for two scan "
@@ -151,6 +151,14 @@ def _diff_scan_documents(old: str, new: str, *, as_json: bool, exit_code: bool) 
     if old_side.target_name != new_side.target_name:
         return _fail(f"scan target mismatch: {old_side.target_name} (old) vs "
                      f"{new_side.target_name} (new)")
+    # Refused, not disclosed, exactly as `scan --baseline` refuses the same pair
+    # through the same reader: a side that stopped reading the code a gap lives in
+    # shows that gap's verdict as changed although no code moved. Both tuples are
+    # the reader's sorted, deduplicated globs, so `!=` is the set compare.
+    if old_side.exclude != new_side.exclude:
+        return _fail(f"scan exclude mismatch: {render_globs(old_side.exclude)} "
+                     f"(old) vs {render_globs(new_side.exclude)} (new); write "
+                     "both scans with the same --exclude globs")
     comparison = diff_scans(old_side, new_side)
     sys.stdout.write(scan_diff_json(comparison) if as_json
                      else render_scan_diff(comparison))
