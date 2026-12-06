@@ -179,6 +179,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 171 | Four published `tools/` commands crash as typed: a bare-interpreter `verify_quotes`, `scan_cost` or `promote` call exits 1 on `ModuleNotFoundError: pydantic` outside the venv, while two sibling tools document `uv run python` | shipped | Iteration 448: every tracked doc and tool docstring publishes `uv run python tools/...`; a grep brake requires zero bare-interpreter tool invocations in tracked prose |
 | 172 | A report-only consumer needs every verdict transition between two scans of one target, but `scan --baseline` shows only the PRESENT axis (4 of 27 measured) and `radar diff A.json B.json` exits 2 | shipped | Iteration 449: `diff` given two `scan --json` files lists each gap whose verdict changed plus one-side-only gaps; mixed pairs, target mismatch and `--exit-code` refuse |
 | 173 | `radar diff A.json B.json` reads a narrowed scan as an improvement: a real repo scanned plain and with `--exclude 'src/**'` (54 files dropped) exits 0 listing `GAP-009: PRESENT -> NOT_APPLICABLE`, while `scan --baseline` refuses the same pair as `baseline exclude mismatch` | shipped | Iteration 450: `diff` over two scan documents whose `exclude` globs differ as a set exits 2 with `scan exclude mismatch`; equal globs stay byte-identical |
+| 174 | Every scan pays a whole-file substring search for each mandatory-literal prefilter question: 286,020 per self-scan, 1.96 s of 8.1 s, 80% of them pure-word literals | shipped | Iteration 453: a pure-word literal is answered against the file's deduped `\w+` run index, built once per file per scan; output byte-identical |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -242,3 +243,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 449 row 172: `diff` over two `scan --json` files lists every verdict transition; mixed pairs refuse
 - iter 450 row 173: `diff` of two scan documents refuses unequal `--exclude` globs, as `--baseline` does
 - iter 451 hotfix suite-speed: more read-only self-scan tests take their document from `_selfscan`
+- iter 453 row 174: prefilter answers pure-word literals from a per-scan deduped word index, not the whole file

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-453
+    lenses: unknown
+    - Candidate A1 -- Move the 151 `shipped` rows of PRODUCT.md's index table verbatim into PRODUCT_ARCHIVE.md, taking the roadmap from 93,290 to 47,384 chars (under the 54,000 wall), and move their 12 reader modules onto the `_roadmap` splice
+    - Candidate A2 -- One `_pushed(*frames)` context manager replaces the four hand-kept push/pop ladders in checks.py's scan-lifetime caches
+    - Candidate A3 -- Retire the spent open roadmap rows 64 and 70 (and, if the PM agrees, 92) through the iter-368 notes-archive mechanism, with no test retarget
+    - Candidate B1 -- the literal prefilter also requires "one of the group's alternatives", so a pattern like `(filter|where|...)\s*[=:]...(tenant|org_id|...)` stops admitting every file that merely says `key`
+    - Candidate B2 -- answer pure-word prefilter literals against the file's DEDUPED word set instead of the whole folded text (1.96 s -> 1.04 s per self-scan)
+    - Candidate B3 -- prove a rule's literal sets lazily, at its first readable file, so a cold process scanning a small or empty target skips the 0.19 s proof of patterns whose domain is empty
+    winner: B2
+    ship: pending (not yet decided)
   iter-451
     lenses: hardening/DX (HEAD `f8ce589`, clean tree), integration-and-adoption (HEAD `f8ce589`, clean tree)
     - Candidate P1 -- OPERATOR 2026-12-03 pin: cut the in-tree suite wall to at most 360 s by sharing the remaining read-only live self-scans (tests only, no src change)
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B1 -- `diff` of two scan documents names each side's scan DOMAIN, and `scan --json` records `--gap` the way it already records `--layer` and `--match`
     - Candidate B2 -- the scan-document mode of `diff` is discoverable from the help surfaces a user actually runs
     winner: P1
-    ship: pending (not yet decided)
+    ship: PUSHED d563805
   iter-450
     lenses: new-capability (HEAD `3c665c1`, clean tree), hardening/DX (HEAD `3c665c1`, clean tree)
     - Candidate A1 -- `radar scan T --rev REF`: scan a git target as it stood at a commit, so the OLD side of the shipped `diff A.json B.json` is one command, not a checkout
@@ -2507,4 +2517,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-251 scouted iterations
+252 scouted iterations

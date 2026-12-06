@@ -969,6 +969,16 @@ _UNREADABLE_STACK: list[set[pathlib.Path]] = []
 #: and therefore one fold. Pushed and popped beside the other frames.
 _LITERAL_HIT_STACK: list[dict[pathlib.Path, dict[str, bool]]] = []
 
+#: Word-run indexes, innermost frame last: per path, the `\0`-joined distinct
+#: `\w+` runs of that path's fold, in first-appearance order. A pure-word literal
+#: such as `def` that MISSES a file has to scan the whole fold to say so, and 80%
+#: of the prefilter's questions are pure-word -- measured at iter 453 on this
+#: repo, 286,020 distinct questions costing 1.96 s, against 1.04 s answered here
+#: from an index about 4x smaller than the folds it summarises. Keyed on the path
+#: for the reason `_folded` is: the SAME scope memoises the read, so a path has one
+#: fold here and therefore one index. Pushed and popped beside the other frames.
+_WORD_INDEX_STACK: list[dict[pathlib.Path, str]] = []
+
 #: First-match answers, innermost frame last: `(pattern, path)` maps to the line
 #: of that pattern's first match in that path's text, or None for "no match".
 #: Twin rules (a mitigation and its `content_absent` twin over the same globs)
@@ -1002,6 +1012,7 @@ def read_cache_scope() -> Iterator[dict[pathlib.Path, str | None]]:
     _FOLD_CACHE_STACK.append({})
     _UNREADABLE_STACK.append(set())
     _LITERAL_HIT_STACK.append({})
+    _WORD_INDEX_STACK.append({})
     _FIRST_MATCH_STACK.append({})
     try:
         yield frame
@@ -1018,6 +1029,7 @@ def read_cache_scope() -> Iterator[dict[pathlib.Path, str | None]]:
         _FOLD_CACHE_STACK.pop()
         _UNREADABLE_STACK.pop()
         _LITERAL_HIT_STACK.pop()
+        _WORD_INDEX_STACK.pop()
         _FIRST_MATCH_STACK.pop()
 
 
@@ -1138,13 +1150,65 @@ def _first_matches() -> dict[tuple[str, pathlib.Path], int | None] | None:
     return _FIRST_MATCH_STACK[-1]
 
 
-def _contains(folded: str, literal: str, hits: dict[str, bool] | None) -> bool:
+#: One maximal run of word characters. The SAME pattern both builds the word
+#: index and decides which literals it may answer: the equivalence argued in
+#: `_search` holds only if "word character" means one thing on both sides, so
+#: there is deliberately no second spelling (`str.isalnum`, `isidentifier`) of it.
+_WORD_RUN_RE = re.compile(r"\w+")
+
+
+def _build_word_index(folded: str) -> str:
+    r"""The distinct `\w+` runs of `folded`, joined by `\0`, first appearance first.
+
+    `dict.fromkeys` rather than `set` so the index is a pure function of the fold
+    and never of `PYTHONHASHSEED`; deduplication is where the size win comes
+    from, since a source file repeats the same identifiers on most lines. A
+    module-level function so tests can count builds through it.
+    """
+    return "\0".join(dict.fromkeys(_WORD_RUN_RE.findall(folded)))
+
+
+def _word_index(path: pathlib.Path, folded: str) -> str | None:
+    """The open scan's word index for `path`, built once, or None outside any scan.
+
+    None means "do not use one", for the reason `_literal_hits` gives: with no
+    read memo a path key could pair one index with a later, different text, and
+    building an index for a single question would cost more than the search it
+    replaces. The caller then searches the fold, which answers identically.
+    """
+    if not _WORD_INDEX_STACK:
+        return None
+    frame = _WORD_INDEX_STACK[-1]
+    index = frame.get(path)
+    if index is None:
+        index = frame[path] = _build_word_index(folded)
+    return index
+
+
+def _search(folded: str, literal: str, words: str | None) -> bool:
+    r"""`literal in folded`, searched in the word index when that is EQUAL.
+
+    Equal, not approximate, for a literal that is one `\w+` run in full: every
+    character of it is a word character, so any occurrence in `folded` lies
+    inside ONE maximal run, and that run is in the index. Conversely the `\0`
+    separator is not a word character, so no occurrence in the index can span
+    two runs and invent a match the fold does not have. Every other literal --
+    empty, or holding a space, punctuation or `\0` -- may span runs, so it is
+    searched in the full fold exactly as before.
+    """
+    if words is not None and _WORD_RUN_RE.fullmatch(literal):
+        return literal in words
+    return literal in folded
+
+
+def _contains(folded: str, literal: str, hits: dict[str, bool] | None,
+              words: str | None = None) -> bool:
     """`literal in folded`, answered from `hits` when this scan already asked."""
     if hits is None:
-        return literal in folded
+        return _search(folded, literal, words)
     answer = hits.get(literal)
     if answer is None:
-        answer = hits[literal] = literal in folded
+        answer = hits[literal] = _search(folded, literal, words)
     return answer
 
 
@@ -1465,7 +1529,8 @@ def evaluate(rule: dict, target: pathlib.Path,
                     # it per literal instead of per file.
                     folded = _folded(path, text)
                     hits = _literal_hits(path)
-                    if not any(all(_contains(folded, literal, hits)
+                    words = _word_index(path, folded)
+                    if not any(all(_contains(folded, literal, hits, words)
                                    for literal in conjunction)
                                for conjunction in literal_sets):
                         # `any` over the alternatives and `all` within one of them, and
@@ -1489,7 +1554,7 @@ def evaluate(rule: dict, target: pathlib.Path,
                         # `truncated` keeps meaning exactly what it meant.
                         continue
                     if is_ascii and ascii_sets is not None and not any(
-                            all(_contains(folded, literal, hits)
+                            all(_contains(folded, literal, hits, words)
                                 for literal in conjunction)
                             for conjunction in ascii_sets):
                         # The whole-run test, reached only by an ASCII file the folded
