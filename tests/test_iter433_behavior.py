@@ -59,7 +59,7 @@ FLAGLESS_KEYS = [
 WITH_DOCS_KEYS = FLAGLESS_KEYS[:4] + ["radar_documents"] + FLAGLESS_KEYS[4:]
 PRD_KEYS = ["project", "branchName", "description", "sourceGap", "stories"]
 MD_LINE = ("Radar documents: `prd.json` -- 1 target file(s) not scanned "
-           "(radar's own scan output)")
+           "(radar's own output: scan documents and prd hand-offs)")
 
 #: Every argv this module hands to a child batch -- the seam proving no repo self-scan.
 BATCHED: list[list[str]] = []
@@ -456,7 +456,7 @@ def test_b10_contract_keeps_the_iter427_needles():
     row = _scan_row()
     for needle in ("# Gap scan: ", "Target: ", "applies_when", "present_when",
                    "mitigated_when", "radar_documents", "Radar documents:",
-                   "radar's own scan output", "by SHAPE"):
+                   "radar's own output: scan documents and prd hand-offs", "by SHAPE"):
         assert needle in row, needle
     for k in ("target", "target_name", "confidence_floor", "records_applied",
               "counts", "findings", "baseline"):

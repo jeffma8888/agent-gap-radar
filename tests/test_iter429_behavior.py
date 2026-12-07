@@ -259,7 +259,7 @@ def test_b4_b6_goes_red_on_a_doctored_document(m427, monkeypatch, case):
         lines = md[1].split("\n")
         i = next(i for i, l in enumerate(lines) if l.startswith("Target: "))
         lines.insert(i + 1, "Radar documents: `radar-scan.md` -- 1 target file(s) not "
-                            "scanned (radar's own scan output)")
+                            "scanned (radar's own output: scan documents and prd hand-offs)")
         md = (md[0], "\n".join(lines), md[2])
     elif case == "md_double_newline":
         md = (md[0], md[1] + "\n", md[2])

@@ -1295,8 +1295,9 @@ def _rule_domain(rule: dict, target: pathlib.Path,
     """
     files = iter_files(target, rule["globs"], exclude_tests)
     if _SKIP_STACK and _SKIP_STACK[-1]:
-        # Radar's own scan output is prose about the register, never code that
-        # runs, so it may neither mitigate nor exhibit: dropped for EVERY rule.
+        # Radar's own output (scan documents, prd hand-offs) is prose about the
+        # register, never code that runs, so it may neither mitigate nor exhibit:
+        # dropped for EVERY rule.
         files = [path for path in files if path not in _SKIP_STACK[-1]]
     if exclude_tests or rule.get("kind") == "content_absent":
         files = _drop_wildcard_lockfiles(target, files, rule["globs"])

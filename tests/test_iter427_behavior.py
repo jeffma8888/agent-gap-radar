@@ -59,7 +59,7 @@ SEVEN = ["target", "target_name", "confidence_floor", "records_applied",
          "counts", "findings", "baseline"]
 DOCS = ["radar-baseline.json", "radar-scan.md"]
 MD_LINE = ("Radar documents: `radar-baseline.json`, `radar-scan.md` -- 2 target "
-           "file(s) not scanned (radar's own scan output)")
+           "file(s) not scanned (radar's own output: scan documents and prd hand-offs)")
 
 GIT_ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
@@ -272,7 +272,7 @@ def test_b5_renamed_baseline_is_still_listed_and_skipped(world):
     _no_doc_locator(d, ("notes/ci.out",))
     assert _f(d, "GAP-020")["verdict"] == "PRESENT"
     assert ("Radar documents: `notes/ci.out` -- 1 target file(s) not scanned "
-            "(radar's own scan output)") in _ok(r["renamed_md"]).split("\n")
+            "(radar's own output: scan documents and prd hand-offs)") in _ok(r["renamed_md"]).split("\n")
 
 
 @pytest.mark.parametrize("name", sorted(POSITIVES))
@@ -364,7 +364,7 @@ def test_b7_markdown_radar_line_follows_excluded_line(world):
     i = next(i for i, l in enumerate(lines) if l.startswith("Target: "))
     assert lines[i + 1].startswith("Excluded: `radar-scan.md` -- 1 target file(s)")
     assert lines[i + 2] == ("Radar documents: `radar-baseline.json` -- 1 target file(s) "
-                            "not scanned (radar's own scan output)")
+                            "not scanned (radar's own output: scan documents and prd hand-offs)")
 
 
 # -- 8: the gate recipe works on itself --
@@ -416,7 +416,7 @@ def test_b10_contract_states_recognition_rule_and_disclosure():
     row = _scan_row()
     for needle in ("# Gap scan: ", "Target: ", "applies_when", "present_when",
                    "mitigated_when", "radar_documents", "Radar documents:",
-                   "radar's own scan output", "by SHAPE"):
+                   "radar's own output: scan documents and prd hand-offs", "by SHAPE"):
         assert needle in row, needle
     for k in SEVEN:
         assert f"`{k}`" in row, k

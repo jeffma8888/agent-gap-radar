@@ -851,7 +851,7 @@ def render_scan(result: ScanResult, baseline_line: str | None = None) -> str:
         lines.insert(len(lines) - 1,
                      f"Radar documents: {render_globs(result.radar_documents)} -- "
                      f"{len(result.radar_documents)} target file(s) not scanned "
-                     f"(radar's own scan output)")
+                     f"(radar's own output: scan documents and prd hand-offs)")
 
     counts = {v: len(result.by_verdict(v)) for v in Verdict}
     meaning = {

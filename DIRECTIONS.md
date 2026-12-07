@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-454
+    lenses: performance-and-throughput (HEAD `266fcea`, clean tree)
+    - Candidate A1 -- `radar scan --jobs N`: run the per-gap checks in N worker processes (default 1, output byte-identical)
+    - Candidate A2 -- line-local search for the 198 patterns that cannot match `\n`: run the regex only over the lines that hold a full conjunction
+    - Candidate A3 -- row 118 re-scoped: "one of the group's alternatives" clauses in the prefilter, with the ENUMERATED-alphabet soundness proof as the deliverable (re-proposal of iter-453 B1)
+    - Candidate B1 -- A committed `prd.json` hand-off is called "radar's own scan output" by the scan document, the contract and the README
+    - Candidate B2 -- Four `open` roadmap rows describe defects that are gone; flip them and make row 64's "no archive exists" claim testable
+    - Candidate B3 -- README says "cost claims are re-derived, never remembered", but no tool can re-derive the headline figures of row 174 (iter 453)
+    winner: B1
+    ship: pending (not yet decided)
   iter-453
     lenses: unknown
     - Candidate A1 -- Move the 151 `shipped` rows of PRODUCT.md's index table verbatim into PRODUCT_ARCHIVE.md, taking the roadmap from 93,290 to 47,384 chars (under the 54,000 wall), and move their 12 reader modules onto the `_roadmap` splice
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- answer pure-word prefilter literals against the file's DEDUPED word set instead of the whole folded text (1.96 s -> 1.04 s per self-scan)
     - Candidate B3 -- prove a rule's literal sets lazily, at its first readable file, so a cold process scanning a small or empty target skips the 0.19 s proof of patterns whose domain is empty
     winner: B2
-    ship: pending (not yet decided)
+    ship: PUSHED 266fcea
   iter-451
     lenses: hardening/DX (HEAD `f8ce589`, clean tree), integration-and-adoption (HEAD `f8ce589`, clean tree)
     - Candidate P1 -- OPERATOR 2026-12-03 pin: cut the in-tree suite wall to at most 360 s by sharing the remaining read-only live self-scans (tests only, no src change)
@@ -2517,4 +2527,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-252 scouted iterations
+253 scouted iterations
