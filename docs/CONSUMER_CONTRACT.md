@@ -414,6 +414,22 @@ either: the pinned call still resolves the tracked set, never falling back to th
 hand-maintained skip list, so the scanned domain does not widen and an honest
 target's document is byte-identical before and after.
 
+Nor is the caller's git environment trusted to choose the target. A scan is
+most often launched from a git hook or a CI step, and both can export git's
+repo-local environment variables, which override `git -C` naming the target:
+inherited, they made the listing answer with the CALLER's repository, none of
+whose files exist in the target, so every check read NOT_APPLICABLE and
+`--exit-code` passed. That was measured from a real pre-commit hook run by
+`git commit -a`, and from an exported `GIT_DIR`. The listing therefore runs with
+the caller's environment minus the list `git rev-parse --local-env-vars` prints
+-- the list git itself clears when it steps into a submodule -- published as
+`checks.GIT_LOCAL_ENV_VARS`, so a scan launched from a git hook or CI step lists
+the target's own tracked files, not the caller's repository.
+The environment variables stripped are exactly these: `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_CONFIG`, `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`, `GIT_OBJECT_DIRECTORY`, `GIT_DIR`, `GIT_WORK_TREE`, `GIT_IMPLICIT_WORK_TREE`, `GIT_GRAFT_FILE`, `GIT_INDEX_FILE`, `GIT_NO_REPLACE_OBJECTS`, `GIT_REPLACE_REF_BASE`, `GIT_PREFIX`, `GIT_SHALLOW_FILE`, `GIT_COMMON_DIR`.
+They are stripped by name, and every other variable (`PATH`, `HOME` and
+`GIT_CEILING_DIRECTORIES` among them) is passed through unchanged, so a caller
+whose environment holds none of them gets byte-identical output.
+
 **A git target whose listing fails is refused, never walked.** A target holding
 a `.git` entry -- a directory or a gitfile, even a dangling one -- promises a
 tracked set, and the whole-tree walk that replaces it off git reads untracked and

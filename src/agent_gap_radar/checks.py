@@ -54,6 +54,24 @@ SKIP_DIRS = frozenset({
 #: the rest of the hostile-configuration space is unaddressed, and the contract
 #: states that in writing rather than implying coverage it does not have.
 UNTRUSTED_GIT_SETTINGS: tuple[str, ...] = ("core.fsmonitor",)
+#: Git's repo-local environment variables, exactly as `git rev-parse
+#: --local-env-vars` prints them, stripped from the listing's environment by
+#: NAME. A scan's two natural homes are a git hook and a CI step, and both export
+#: some of these (`git commit -a` runs a pre-commit hook with an absolute
+#: `GIT_INDEX_FILE`; a CI step may export `GIT_DIR`). Each one OVERRIDES
+#: `git -C <target>`, so an inherited one made `ls-files` answer with the
+#: CALLER's repository: none of those names exist in the target, every check
+#: read NOT_APPLICABLE and `--exit-code` passed -- a gate failing open precisely
+#: because it was well integrated. This is the list git itself clears when it
+#: steps into a submodule; it is a literal rather than a per-scan subprocess, so
+#: stripping costs nothing and the contract can publish it verbatim.
+GIT_LOCAL_ENV_VARS: tuple[str, ...] = (
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_COUNT", "GIT_OBJECT_DIRECTORY", "GIT_DIR", "GIT_WORK_TREE",
+    "GIT_IMPLICIT_WORK_TREE", "GIT_GRAFT_FILE", "GIT_INDEX_FILE",
+    "GIT_NO_REPLACE_OBJECTS", "GIT_REPLACE_REF_BASE", "GIT_PREFIX",
+    "GIT_SHALLOW_FILE", "GIT_COMMON_DIR",
+)
 
 
 class Verdict(str, enum.Enum):
@@ -204,12 +222,17 @@ def tracked_files(target: pathlib.Path) -> frozenset[pathlib.Path] | None:
 
 
 def _list_tracked(key: pathlib.Path) -> frozenset[pathlib.Path] | str | None:
-    """One `git ls-files` run: the tracked set, None (walk), or a failure reason."""
+    """One `git ls-files` run: the tracked set, None (walk), or a failure reason.
+
+    The caller's environment is passed through minus `GIT_LOCAL_ENV_VARS`, so a
+    scan from a hook or CI step lists the TARGET, not the repo it was launched in.
+    """
     pins = [tok for name in UNTRUSTED_GIT_SETTINGS for tok in ("-c", f"{name}=")]
+    env = {k: v for k, v in os.environ.items() if k not in GIT_LOCAL_ENV_VARS}
     try:
         proc = subprocess.run(
             ["git", "-C", str(key), *pins, "ls-files", "-z"],
-            capture_output=True, timeout=30)
+            capture_output=True, timeout=30, env=env)
     except OSError:
         failure = "git not found"
     except subprocess.TimeoutExpired:

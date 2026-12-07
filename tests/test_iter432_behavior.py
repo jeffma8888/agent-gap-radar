@@ -387,7 +387,11 @@ def self_doc() -> dict:
 
 def test_b9_self_scan_verdict_counts_unchanged(self_doc):
     counts = {k: v for k, v in self_doc["counts"].items() if v}
-    assert counts == {"ABSENT": 34, "MANUAL": 40, "NOT_APPLICABLE": 36, "PRESENT": 9}
+    # Iter 457 moved one record MANUAL -> ABSENT on purpose: `checks._list_tracked` now
+    # hands its one subprocess an explicit `env = {...}` mapping (git's repo-local
+    # variables stripped), which is exactly CHK-057's (GAP-058) mitigation signature.
+    # The verdict is derived from the register's own rule, so the pin follows it.
+    assert counts == {"ABSENT": 35, "MANUAL": 39, "NOT_APPLICABLE": 36, "PRESENT": 9}
 
 
 def test_b9_moved_findings_cite_no_prose_and_have_the_measured_counts(self_doc):

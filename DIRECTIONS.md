@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-457
+    lenses: unknown
+    - Candidate A1 -- the scan markdown names every uncheckable record, so `scan T --gap GAP-010` stops printing a document in which GAP-010 never appears
+    - Candidate A2 -- move PRODUCT.md's shipped board rows verbatim into the archive before the COMMITTED 100,000-char wall turns the suite red
+    - Candidate A3 -- a repeated single-valued flag is refused when its values differ (the `--layer` rule, generalised), so `scan --gap GAP-001 --gap GAP-002` stops silently scanning only GAP-002
+    - Candidate B1 -- a `radar scan` run from a git hook or CI step lists ANOTHER repo's files: the inherited `GIT_INDEX_FILE` / `GIT_DIR` flips `--exit-code` from 1 to 0 (re-measure of iter-445 A1 / iter-446 A2)
+    - Candidate B2 -- `scan --json` records `--gap` the way it records `--layer` and `--match`, and `diff` of two scan documents refuses unequal scan domains as it already refuses unequal `--exclude` globs (re-proposal of iter-451 B1)
+    - Candidate B3 -- `radar prd --near TEXT`: a builder's pitch selects the build-loop hand-off, so the iter-456 `list --near` order gets a consumer beyond the screen
+    winner: B1
+    ship: pending (not yet decided)
   iter-456
     lenses: new-capability (HEAD `5635174`, clean tree)
     - Candidate A1 -- `radar list --near TEXT`: rank the register against a builder's one-sentence project pitch, so "check the register before you build" works without knowing the register's wording
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- the one scan-document reader enforces the closed shape its writer emits (`GAP-NNN` ids, the five verdicts, printable `target_name`, `path:line` locators), now that a THIRD consumer copies document text into the build loop's hand-off
     - Candidate B3 -- the reader refuses a document whose own census disagrees with its findings (`counts` vs the verdict tally, `records_applied` vs findings + `uncheckable`), so a one-token hand edit of a committed baseline cannot silence the gate
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED bdfc81c
   iter-455
     lenses: narrative-and-docs (HEAD `c6199f2`, clean tree), new-capability (HEAD `c6199f2`, clean tree)
     - Candidate A1 -- The `Gaps with no check yet: N` line counts a record but never names it, so `scan --gap GAP-010` prints a document in which GAP-010 does not appear
@@ -2547,4 +2557,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-255 scouted iterations
+256 scouted iterations
