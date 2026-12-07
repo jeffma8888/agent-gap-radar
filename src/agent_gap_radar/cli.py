@@ -77,6 +77,12 @@ class _Untyped(str):
 #: whether the caller typed it.
 UNTYPED_DOT = _Untyped(".")
 
+#: `prd --project`'s default, told apart the same way: it EQUALS the published
+#: `agent-gap-radar`, so the defaults table and every plain `prd` byte are unchanged,
+#: and only `prd --from-scan` asks whether the caller typed a name (it refuses one,
+#: because the scan document's `target_name` is the project).
+UNTYPED_PROJECT = _Untyped("agent-gap-radar")
+
 
 def _register_arg(path_arg: str) -> str | pathlib.Path:
     """The register location a verb reads: the argument as given -- unless it was
@@ -663,6 +669,157 @@ def _prd_with_finding(prd: dict, finding: dict[str, object],
     return {**prd, "finding": projected}
 
 
+def _emit_prd_for_scan(result: ScanResult, floor: int, *, no_present: str) -> int:
+    """Select from a scan's PRESENT findings and write its prd, or refuse. ONE walk.
+
+    Shared by `scan --prd` and `prd --from-scan` so the two doors cannot disagree
+    about which finding is built against, which findings were stepped past, or why:
+    the second door rebuilds the `ScanResult` the first one scanned, and from there
+    every byte -- the `Note:` lines, the refusals, the document -- comes from here.
+    `no_present` is the only sentence the doors spell differently, because each one
+    names the remedy for its own input.
+    """
+    from .prd import prd_for
+    from .render import json_document
+    from .scan import _finding_json, select_for_prd
+
+    if not result.actionable:
+        return _fail(no_present)
+    selection = select_for_prd(result, floor, skip_terminal=True)
+    if selection.selected is None and not selection.passed_over:
+        # Every PRESENT finding is finished work. Naming `prd --gap`
+        # here would send the caller to a door that refuses it too.
+        listed = ", ".join(
+            f"{f.gap.id} (status {f.gap.status})"
+            for f in selection.terminal_skipped)
+        return _fail(
+            f"every PRESENT finding carries a terminal status: "
+            f"{listed}; the work is already done, so no prd is "
+            f"emitted.")
+    # Announced, one line each, BEFORE the document or the refusal, in
+    # the walk's own rank order: a build loop reading stdout is
+    # unaffected, and a human reading stderr sees every finding the
+    # selection stepped past and why, rather than a silent substitution.
+    terminal_ids = {f.gap.id for f in selection.terminal_skipped}
+    floor_ids = ({f.gap.id for f in selection.passed_over}
+                 if selection.selected is not None else set())
+    for finding in result.actionable:
+        if finding.gap.id in terminal_ids:
+            sys.stderr.write(
+                f"Note: skipped {finding.gap.id} "
+                f"(priority {finding.priority:.1f}, "
+                f"status {finding.gap.status}) -- a terminal status; "
+                f"the work is already done.\n")
+        elif finding.gap.id in floor_ids:
+            sys.stderr.write(
+                f"Note: skipped {finding.gap.id} "
+                f"(priority {finding.priority:.1f}, "
+                f"confidence {finding.confidence}) -- below the "
+                f"confidence floor {floor}.\n")
+    if selection.selected is None:
+        listed = ", ".join(
+            f"{f.gap.id} (confidence {f.confidence})"
+            for f in selection.passed_over)
+        named = selection.passed_over[0].gap.id
+        return _fail(
+            f"no PRESENT finding clears the confidence floor "
+            f"{floor}: {listed}. Strengthen the evidence, or name "
+            f"it explicitly with 'radar prd --gap {named}'.")
+    sys.stdout.write(json_document(
+        _prd_with_finding(prd_for(selection.selected.gap,
+                                  project=result.target_name),
+                          _finding_json(selection.selected, floor),
+                          result.exclude)))
+    return EXIT_OK
+
+
+#: The `prd` flags `--from-scan` refuses beside it, in the order they are checked,
+#: each with the reason the refusal states. Every one would choose the record or shape
+#: the document by a rule the committed scan did not apply, so the output would stop
+#: being the `scan --prd` document of that scan.
+_SELECTION_REASON = ("the scan document's PRESENT findings are the selection domain, "
+                     "ranked by the register")
+_FROM_SCAN_CONFLICTS: dict[str, str] = {
+    "--gap": _SELECTION_REASON,
+    "--layer": _SELECTION_REASON,
+    "--match": _SELECTION_REASON,
+    "--after": _SELECTION_REASON,
+    "--project": "the scan document's target_name is the project",
+    "--with-fixtures": "the prd is the one scan --prd emits, which inlines no fixtures",
+}
+
+
+def _from_scan_conflict(args: argparse.Namespace) -> str | None:
+    """The first flag in `_FROM_SCAN_CONFLICTS` this `prd --from-scan` argv also carries."""
+    given = {"--gap": args.gap_id is not None, "--layer": args.layer is not None,
+             "--match": args.match is not None, "--after": args.after is not None,
+             "--project": args.project is not UNTYPED_PROJECT,
+             "--with-fixtures": args.with_fixtures}
+    return next((flag for flag in _FROM_SCAN_CONFLICTS if given[flag]), None)
+
+
+def _prd_from_scan(args: argparse.Namespace) -> int:
+    """`radar prd [PATH] --from-scan DOC`: the `scan --prd` document of a committed scan.
+
+    The document supplies ONLY the target's evidence -- each finding's `gap_id`,
+    `verdict` and `locations`, plus `target_name` and the `exclude` globs -- read by
+    `load_baseline`, the one scan-document parser. Everything the register owns is
+    re-derived from the register: each finding is re-attached to its `Gap`, so its
+    `confidence`, `below_floor`, `priority` and status come from the evidence ladder at
+    the `--floor` in force. A forged `"confidence": 5` in the file therefore cannot lift
+    a below-floor gap into the loop, and the floor the document was written under is
+    never read. The rebuilt result then goes through `_emit_prd_for_scan`, the very
+    walk `scan --prd` runs, so the stdout is that door's by construction.
+
+    The target is never read: a CI job hands the loop the evidence it GATED on, not
+    a second scan of a tree that may have moved since.
+    """
+    from .checks import CheckOutcome, Verdict
+    from .registry import RegistryError, load_all
+    from .scan import BaselineError, Finding, ScanResult, load_baseline
+
+    conflict = _from_scan_conflict(args)
+    if conflict is not None:
+        return _fail(f"--from-scan cannot be combined with {conflict}: "
+                     f"{_FROM_SCAN_CONFLICTS[conflict]}")
+    spelling = args.from_scan
+    # The document before the register, as `--after` reads its hand-off first: a bad
+    # FILE is the caller's input, diagnosable without a healthy register.
+    try:
+        document = load_baseline(spelling)
+    except BaselineError as exc:
+        return _fail(str(exc))
+    # `diff`'s refusal for the same input: a repeated id has no single verdict, and
+    # keeping either copy would build against evidence the document does not assert.
+    if document.has_repeated_ids:
+        return _fail(f"not a scan document: {spelling}")
+    try:
+        verdicts = [Verdict(value) for _gap_id, value in document.verdicts]
+    except ValueError:
+        return _fail(f"not a scan document: {spelling}")
+    try:
+        records = {gap.id: gap for gap in load_all(_resolve(_register_arg(args.path)))}
+    except RegistryError as exc:
+        return _fail(str(exc))
+    unknown = next((gap_id for gap_id, _value in document.verdicts
+                    if gap_id not in records), None)
+    if unknown is not None:
+        return _fail(f"--from-scan {spelling}: the scan document has a finding for "
+                     f"{unknown}, which the register does not hold; write the scan "
+                     "and the prd with the same register")
+    findings = [Finding(gap=records[gap_id],
+                        outcome=CheckOutcome(verdict=verdict, locations=list(locators)))
+                for (gap_id, _value), verdict, locators
+                in zip(document.verdicts, verdicts, document.locations, strict=True)]
+    result = ScanResult(target=pathlib.Path(document.target_name), findings=findings,
+                        uncheckable=[], name_override=document.target_name,
+                        exclude=document.exclude)
+    return _emit_prd_for_scan(
+        result, args.floor,
+        no_present=f"--from-scan {spelling}: the scan document holds no PRESENT "
+                   "finding to build against")
+
+
 #: The flags `scan --closes` refuses beside it, in the order they are checked, each
 #: with the reason the refusal states. Every one would ask `--closes` to answer a
 #: second question with the same exit code: `--prd` and `--exit-code` carry their own
@@ -899,7 +1056,7 @@ def build_parser() -> argparse.ArgumentParser:
     # the record: that flag stays the explicit escape hatch.
     p_prd.add_argument("--floor", type=int, default=2,
                        help="confidence floor for the top-ranked selection (default 2)")
-    p_prd.add_argument("--project", default="agent-gap-radar")
+    p_prd.add_argument("--project", default=UNTYPED_PROJECT)
     # Registered LAST so the argument order `tests/test_iter111_behavior.py`'s
     # `EXPECTED_ARGUMENTS["prd"]` reads is extended rather than reshuffled, and OPT-IN so
     # the pointer iteration 23 measured stays the default: a PRD enters a build loop's
@@ -933,6 +1090,17 @@ def build_parser() -> argparse.ArgumentParser:
                        help="a prd.json the build loop finished (every story "
                             "passes): skip its source gap and select the next; "
                             "repeat for every finished hand-off (not with --gap)")
+    # Registered LAST so every row of `EXPECTED_ARGUMENTS["prd"]` keeps its index. The
+    # bridge from a COMMITTED scan to the loop: the document the gate already gated on
+    # supplies the target's evidence (verdicts, locators, name, exclusions), so the
+    # hand-off needs no second scan that might read a tree that has since moved on.
+    # `None` default, so it earns no `## Defaults` row.
+    p_prd.add_argument("--from-scan", default=None, metavar="DOC",
+                       help="a committed scan --json document: emit the prd "
+                            "scan --prd emits for that scan, without scanning; "
+                            "confidence and the floor come from the register "
+                            "(not with --gap, --layer, --match, --after, "
+                            "--project or --with-fixtures)")
 
     p_scan = sub.add_parser(
         "scan", help="Apply the register's checks to a target repo or service.",
@@ -1271,16 +1439,16 @@ def _dispatch(argv: list[str] | None = None) -> int:
     from .checks import GitListingFailed
     from .diff import (diff_json, diff_registers, regression_verdict,
                        render_diff)
-    from .prd import (CLOSURE_VERDICT, HandoffInvalid, prd_for, read_closure,
+    from .prd import (CLOSURE_VERDICT, HandoffInvalid, read_closure,
                       read_handoff, render_prd)
     from .registry import RegisterInvalid, RegistryError, load_all, load_one
     from .render import document, gap_brief, json_document, radar_report
-    from .scan import (BaselineError, ExclusionEmpty, _finding_json,
+    from .scan import (BaselineError, ExclusionEmpty,
                        gate_verdict, load_baseline,
                        new_since_baseline, no_longer_present,
                        partition_by_baseline,
                        render_baseline_line, render_globs, render_scan,
-                       scan, scan_json, select_for_prd, unanswered,
+                       scan, scan_json, unanswered,
                        unknown_above_floor)
     from .scoring import rank
 
@@ -1444,55 +1612,10 @@ def _dispatch(argv: list[str] | None = None) -> int:
             return (EXIT_OK if _closes_verdict(result, gap_id) == CLOSURE_VERDICT
                     else EXIT_GAPS_PRESENT)
         if args.prd:
-            if not result.actionable:
-                return _fail("no PRESENT finding to build against; "
-                             "run without --prd to see MANUAL questions")
-            selection = select_for_prd(result, floor, skip_terminal=True)
-            if selection.selected is None and not selection.passed_over:
-                # Every PRESENT finding is finished work. Naming `prd --gap`
-                # here would send the caller to a door that refuses it too.
-                listed = ", ".join(
-                    f"{f.gap.id} (status {f.gap.status})"
-                    for f in selection.terminal_skipped)
-                return _fail(
-                    f"every PRESENT finding carries a terminal status: "
-                    f"{listed}; the work is already done, so no prd is "
-                    f"emitted.")
-            # Announced, one line each, BEFORE the document or the refusal, in
-            # the walk's own rank order: a build loop reading stdout is
-            # unaffected, and a human reading stderr sees every finding the
-            # selection stepped past and why, rather than a silent substitution.
-            terminal_ids = {f.gap.id for f in selection.terminal_skipped}
-            floor_ids = ({f.gap.id for f in selection.passed_over}
-                         if selection.selected is not None else set())
-            for finding in result.actionable:
-                if finding.gap.id in terminal_ids:
-                    sys.stderr.write(
-                        f"Note: skipped {finding.gap.id} "
-                        f"(priority {finding.priority:.1f}, "
-                        f"status {finding.gap.status}) -- a terminal status; "
-                        f"the work is already done.\n")
-                elif finding.gap.id in floor_ids:
-                    sys.stderr.write(
-                        f"Note: skipped {finding.gap.id} "
-                        f"(priority {finding.priority:.1f}, "
-                        f"confidence {finding.confidence}) -- below the "
-                        f"confidence floor {floor}.\n")
-            if selection.selected is None:
-                listed = ", ".join(
-                    f"{f.gap.id} (confidence {f.confidence})"
-                    for f in selection.passed_over)
-                named = selection.passed_over[0].gap.id
-                return _fail(
-                    f"no PRESENT finding clears the confidence floor "
-                    f"{floor}: {listed}. Strengthen the evidence, or name "
-                    f"it explicitly with 'radar prd --gap {named}'.")
-            sys.stdout.write(json_document(
-                _prd_with_finding(prd_for(selection.selected.gap,
-                                          project=result.target_name),
-                                  _finding_json(selection.selected, floor),
-                                  result.exclude)))
-            return EXIT_OK
+            return _emit_prd_for_scan(
+                result, floor,
+                no_present="no PRESENT finding to build against; "
+                           "run without --prd to see MANUAL questions")
         # Decided BEFORE a byte is written, because a scan that verdicted NOTHING
         # is a refusal and the published `2` row promises stdout stays empty on
         # one. With the flag off `verdict` is False and the return is `EXIT_OK`,
@@ -1644,6 +1767,10 @@ def _dispatch(argv: list[str] | None = None) -> int:
     # `--after` first, and before the file is read: the conflict is in the argv, so it
     # is reported whatever FILE holds. Its own sentence, so the `--layer`/`--match`
     # refusal below stays byte-identical for every invocation without `--after`.
+    # Its own door, decided before every plain-`prd` refusal below: each of them
+    # checks a flag `--from-scan` refuses, so none may answer for it first.
+    if args.command == "prd" and args.from_scan is not None:
+        return _prd_from_scan(args)
     if args.command == "prd" and args.gap_id and args.after is not None:
         return _fail("--gap names the record, so it cannot be combined with "
                      "--after")

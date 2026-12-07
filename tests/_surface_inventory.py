@@ -45,7 +45,9 @@ EXPECTED_SURFACE = {
     # carry; the list is SORTED, so it lands first.
     # Iteration 410 added `--after`, the finished hand-off; the list is SORTED, so it
     # lands first.
-    "prd": (["--after", "--floor", "--gap", "--layer", "--match", "--project", "--with-fixtures"], 1, [], ["path"]),
+    # Iteration 455 added `--from-scan`, the committed scan document; None default.
+    "prd": (["--after", "--floor", "--from-scan", "--gap", "--layer", "--match", "--project",
+             "--with-fixtures"], 1, [], ["path"]),
     "report": (["--floor", "--layer", "--match"], 1, [], ["path"]),
     # Iteration 255 added `--floor`, so `scan` now names the same flag `list` and
     # `report` do; the sorted list is the inventory, not a ranking.
@@ -106,6 +108,11 @@ EXPECTED_ARGUMENTS = {
         # Iteration 410: the finished hand-off document, registered after `--match`
         # so every row above keeps its index; `None` default, no `## Defaults` row.
         ("after", ["--after"], False, None, None),
+        # Iteration 455: the committed `scan --json` document, registered after
+        # `--after` so every row above keeps its index; `None` default, no row in
+        # `## Defaults`. `--project`'s default above is an identity sentinel that
+        # EQUALS this literal, so the row is unchanged.
+        ("from_scan", ["--from-scan"], False, None, None),
     ],
     "report": [
         ("help", ["--help", "-h"], False, "SUPPRESS", 0),

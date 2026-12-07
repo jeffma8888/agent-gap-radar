@@ -61,7 +61,8 @@ EXPECTED_COUNTS = {
     # Iteration 410: +4, the `--a`..`--afte` strict prefixes of prd's new `--after`.
     # Iteration 425: +4, the nodes scan's new `--exclude` flag parametrizes.
     # Iteration 437: +5, the `--c`..`--close` strict prefixes of scan's new `--closes`.
-    "test_iter296_behavior.py": 214,
+    # Iteration 455: +7, the `--f`..`--from-sca` strict prefixes of prd's new `--from-scan`.
+    "test_iter296_behavior.py": 221,
 }
 
 #: Files that legitimately spell the deleted names: the tracker table and this module.
@@ -175,8 +176,8 @@ def test_behavior7_collected_node_counts_are_exact(module, collected):
     assert count == EXPECTED_COUNTS[module], (module, count)
 
 
-def test_behavior7_total_collected_is_275(collected):
-    assert len(collected) == 275
+def test_behavior7_total_collected_is_282(collected):
+    assert len(collected) == 282
 
 
 def test_behavior7_kept_shared_names_and_blob_pins_survive():

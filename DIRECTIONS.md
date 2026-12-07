@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-455
+    lenses: narrative-and-docs (HEAD `c6199f2`, clean tree), new-capability (HEAD `c6199f2`, clean tree)
+    - Candidate A1 -- The `Gaps with no check yet: N` line counts a record but never names it, so `scan --gap GAP-010` prints a document in which GAP-010 does not appear
+    - Candidate A2 -- The published reason for `--floor 2` is arithmetically false: confidence 2 is unreachable, 8 above-floor records rest on ONE source, and floors 2/3/4 rank the same 119
+    - Candidate A3 -- `radar --help` still says `diff` reports "what changed between two register states", 6 iterations after it learned to read two `scan --json` documents
+    - Candidate B1 -- `radar prd --from-scan SCAN.json`: build the build-loop hand-off from a committed `scan --json` document, with no second scan
+    - Candidate B2 -- `radar scan T --rev REF`: scan a git target as it stood at a commit (re-proposal of iter-449 B3 / iter-450 A1)
+    - Candidate B3 -- `tools/overlap.py`: the register checked against ITSELF for behavioural duplicates (roadmap row 86, re-measured at HEAD)
+    winner: B1
+    ship: pending (not yet decided)
   iter-454
     lenses: performance-and-throughput (HEAD `266fcea`, clean tree)
     - Candidate A1 -- `radar scan --jobs N`: run the per-gap checks in N worker processes (default 1, output byte-identical)
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- Four `open` roadmap rows describe defects that are gone; flip them and make row 64's "no archive exists" claim testable
     - Candidate B3 -- README says "cost claims are re-derived, never remembered", but no tool can re-derive the headline figures of row 174 (iter 453)
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED c6199f2
   iter-453
     lenses: unknown
     - Candidate A1 -- Move the 151 `shipped` rows of PRODUCT.md's index table verbatim into PRODUCT_ARCHIVE.md, taking the roadmap from 93,290 to 47,384 chars (under the 54,000 wall), and move their 12 reader modules onto the `_roadmap` splice
@@ -2527,4 +2537,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-253 scouted iterations
+254 scouted iterations

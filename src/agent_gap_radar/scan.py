@@ -290,6 +290,10 @@ class Baseline:
     #: two scan documents needs each id's verdict, and it must be able to SEE a
     #: repeated id (`has_repeated_ids`) instead of a dict silently keeping one copy.
     verdicts: tuple[tuple[str, str], ...] = ()
+    #: Each finding's published `locations`, parallel to `verdicts` (same index).
+    #: Carried so `prd --from-scan` can hand a build loop the locators the committed
+    #: scan found without re-scanning; `()` per finding when its key is absent.
+    locations: tuple[tuple[str, ...], ...] = ()
 
     @property
     def has_repeated_ids(self) -> bool:
@@ -326,6 +330,9 @@ class _BaselineFinding(BaseModel):
 
     gap_id: str
     verdict: str
+    #: Defaulted, so a finding without the key is still a finding; typed, so a
+    #: document whose locators are not strings is not a scan document.
+    locations: list[str] = []
 
 
 class _BaselineExclude(BaseModel):
@@ -385,7 +392,8 @@ def load_baseline(spelling: str) -> Baseline:
     return Baseline(spelling=spelling, target_name=parsed.target_name,
                     present=present, scanned=scanned,
                     exclude=tuple(sorted(set(parsed.exclude.globs))),
-                    verdicts=tuple((f.gap_id, f.verdict) for f in parsed.findings))
+                    verdicts=tuple((f.gap_id, f.verdict) for f in parsed.findings),
+                    locations=tuple(tuple(f.locations) for f in parsed.findings))
 
 
 def new_since_baseline(result: ScanResult, confidence_floor: int,
