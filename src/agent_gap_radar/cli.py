@@ -25,7 +25,7 @@ import os
 import pathlib
 import sys
 import textwrap
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING, Any, NamedTuple, NoReturn
 
 from . import __version__
 # `taxonomy` STAYS module-level, and it is the only sibling that does:
@@ -360,7 +360,8 @@ def _validate_json(records: int, problems: Sequence[Problem]) -> str:
 
 def _list_json(rows: list[ListRow], confidence_floor: int,
                layer: str | tuple[str, ...] | None,
-               match: str | None = None) -> str:
+               match: str | None = None,
+               near: NearListing | None = None) -> str:
     """A stable record list for a machine consumer.
 
     A flat array with a `below_floor` boolean, not two arrays: the text marker
@@ -395,18 +396,27 @@ def _list_json(rows: list[ListRow], confidence_floor: int,
     `layer` is an ARRAY only for a union of two or more distinct layers (already in
     `taxonomy.LAYERS` order, see `_layer_union`), so every single-layer and unfiltered
     document keeps the string-or-`null` bytes it has always published.
+
+    `near` follows the `match` rule for the same reason: echoed (after `match`, or
+    after `layer`), the elided count appended to `counts` and each record's
+    `shared_words` appended last ONLY under `--near`, so every other document keeps
+    its bytes. The ROWS are already the listed ones, in display order, so `counts`
+    counts what the reader sees and `no_shared_word` counts what they do not.
     """
     from .render import json_document
     from .scoring import strongest_source
 
+    shared = near.shared if near is not None else [None] * len(rows)
     payload = {
         "confidence_floor": confidence_floor,
         "layer": list(layer) if isinstance(layer, tuple) else layer,
         **({"match": match} if match is not None else {}),
+        **({"near": near.text} if near is not None else {}),
         "counts": {
             "total": len(rows),
             "ranked": sum(1 for row in rows if not row[3]),
             "below_floor": sum(1 for row in rows if row[3]),
+            **({"no_shared_word": near.elided} if near is not None else {}),
         },
         "records": [
             {
@@ -420,11 +430,74 @@ def _list_json(rows: list[ListRow], confidence_floor: int,
                 "below_floor": is_below,
                 "strongest_source": strongest_source(gap),
                 "needs": _needs(gap, is_below, confidence_floor),
+                **({"shared_words": words} if words is not None else {}),
             }
-            for gap, pri, conf, is_below in rows
+            for (gap, pri, conf, is_below), words in zip(rows, shared, strict=True)
         ],
     }
     return json_document(payload)
+
+
+class NearListing(NamedTuple):
+    """What `--near` adds to a listing: the pitch, each row's shared words, the elided.
+
+    `shared` is parallel to the listed rows (alphabetical words per row), so the JSON
+    renderer never recomputes an overlap and cannot disagree with the order the rows
+    were sorted in.
+    """
+
+    text: str
+    shared: list[list[str]]
+    elided: int
+
+
+#: The `--near` refusal. TEXT is not echoed: a pitch can be long, and the rule it
+#: failed is what the caller needs to fix it.
+_NEAR_NO_WORDS = ("--near needs TEXT with at least one word to match (3 or more "
+                  "letters, digits or hyphens, starting with a letter, and not a "
+                  "stop word such as 'the' or 'agent'); omit the flag to list "
+                  "every record")
+
+
+def _near_rows(rows: list[ListRow],
+               pitch: set[str]) -> tuple[list[ListRow], list[list[str]]]:
+    """The rows sharing a word with PITCH, most shared words first, ties in list order.
+
+    A FILTER over `_list_rows`'s output rather than a new ranking: the plain order
+    (ranked rows, then below-floor rows by id) is the tie-break via a stable sort, and
+    the overlap never touches priority, confidence or the `below_floor` flag. A
+    below-floor row is therefore kept, still flagged, and outranks an above-floor row
+    that shares fewer words -- the pitch decides relevance, the ladder decides trust,
+    and the display shows both rather than letting one hide the other.
+    """
+    from .lookalike import record_tokens
+
+    hits = [(row, sorted(pitch & record_tokens(row[0]))) for row in rows]
+    hits = sorted((hit for hit in hits if hit[1]), key=lambda hit: -len(hit[1]))
+    return [row for row, _ in hits], [words for _, words in hits]
+
+
+def _list_near(rows: list[ListRow], args: argparse.Namespace) -> int:
+    """`list --near TEXT`: the domain rows that resemble a builder's pitch.
+
+    Refused only AFTER the register is read, so a broken or missing register is
+    reported as itself and never masked by a pitch with no words. The elided rows are
+    COUNTED on stderr, never silently dropped: a listing that only shows the hits
+    would read as the whole register to someone who did not type the flag.
+    """
+    from .lookalike import text_tokens
+
+    pitch = text_tokens(args.near)
+    if not pitch:
+        return _fail(_NEAR_NO_WORDS)
+    listed, shared = _near_rows(rows, pitch)
+    near = NearListing(args.near, shared, len(rows) - len(listed))
+    sys.stdout.write(_list_json(listed, args.floor, args.layer, args.match, near)
+                     if args.json else _list_text(listed))
+    if near.elided:
+        sys.stderr.write(f"Note: {near.elided} record(s) share no word with --near "
+                         "and are not listed\n")
+    return EXIT_OK
 
 
 def _show_json(gap: Gap) -> str:
@@ -1035,6 +1108,16 @@ def build_parser() -> argparse.ArgumentParser:
                                 "symptom, why_now, existing, build_hypothesis "
                                 "or tags contain TEXT (case-folded literal "
                                 "substring, not a regex)")
+        # Registered after `--match` so `EXPECTED_ARGUMENTS["list"]` is extended,
+        # not reshuffled; `list` only, because only a LISTING has a display order to
+        # give a pitch -- a report, a hand-off or a scan would need a new meaning.
+        if name == "list":
+            p.add_argument("--near", default=None, metavar="TEXT",
+                           help="list only records whose title, problem or "
+                                "symptom share a word with TEXT (a builder's "
+                                "pitch), most shared words first; a display "
+                                "order only, never a change to priority, "
+                                "confidence or the floor")
 
     p_show = sub.add_parser("show", help="Full brief for one gap (markdown).")
     p_show.add_argument("gap_id")
@@ -1850,6 +1933,8 @@ def _dispatch(argv: list[str] | None = None) -> int:
             rows = _list_rows(
                 _select_match(_select_layer(gaps, args.layer), args.match),
                 args.floor)
+            if args.near is not None:
+                return _list_near(rows, args)
             sys.stdout.write(_list_json(rows, args.floor, args.layer, args.match)
                              if args.json else _list_text(rows))
             return EXIT_OK

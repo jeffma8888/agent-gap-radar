@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-456
+    lenses: new-capability (HEAD `5635174`, clean tree)
+    - Candidate A1 -- `radar list --near TEXT`: rank the register against a builder's one-sentence project pitch, so "check the register before you build" works without knowing the register's wording
+    - Candidate A2 -- `radar list --void DOC`: a register-wide retraction what-if that re-derives every citing record's confidence with one source document voided, and DISPLAYS who sinks below floor (re-proposal of iter-444 A2 and two later slates)
+    - Candidate A3 -- `radar validate --fixtures`: the installed gate runs every automated check against its own two-sided sample, so a check that cannot fire is refused (re-proposal of iter-252 A2, iter-426 A2, iter-450 A2)
+    - Candidate B1 -- `prd --from-scan` refuses a document whose `confidence_floor` differs from the floor in force when `--floor` was not typed, so the hand-off never builds a gap the gate it came from called below-floor
+    - Candidate B2 -- the one scan-document reader enforces the closed shape its writer emits (`GAP-NNN` ids, the five verdicts, printable `target_name`, `path:line` locators), now that a THIRD consumer copies document text into the build loop's hand-off
+    - Candidate B3 -- the reader refuses a document whose own census disagrees with its findings (`counts` vs the verdict tally, `records_applied` vs findings + `uncheckable`), so a one-token hand edit of a committed baseline cannot silence the gate
+    winner: A1
+    ship: pending (not yet decided)
   iter-455
     lenses: narrative-and-docs (HEAD `c6199f2`, clean tree), new-capability (HEAD `c6199f2`, clean tree)
     - Candidate A1 -- The `Gaps with no check yet: N` line counts a record but never names it, so `scan --gap GAP-010` prints a document in which GAP-010 does not appear
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- `radar scan T --rev REF`: scan a git target as it stood at a commit (re-proposal of iter-449 B3 / iter-450 A1)
     - Candidate B3 -- `tools/overlap.py`: the register checked against ITSELF for behavioural duplicates (roadmap row 86, re-measured at HEAD)
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 5635174
   iter-454
     lenses: performance-and-throughput (HEAD `266fcea`, clean tree)
     - Candidate A1 -- `radar scan --jobs N`: run the per-gap checks in N worker processes (default 1, output byte-identical)
@@ -2537,4 +2547,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-254 scouted iterations
+255 scouted iterations

@@ -46,6 +46,7 @@ from agent_gap_radar.checks import Verdict, run_check  # noqa: E402
 # Refusals speak the `Error: ` vocabulary this repo publishes rather than argparse's
 # `<prog>: error: ...`; the class docstring carries the argument.
 from agent_gap_radar.cli import PublishedErrorParser  # noqa: E402
+from agent_gap_radar.lookalike import STOP_WORDS, TOKEN, record_tokens  # noqa: E402
 from agent_gap_radar.models import Gap, is_resolvable_locator  # noqa: E402
 from agent_gap_radar.registry import load_all  # noqa: E402
 from agent_gap_radar.scoring import confidence, priority  # noqa: E402
@@ -265,18 +266,12 @@ class _Twins:
         return None
 
 
-#: Words too common in this domain to carry any signal about WHICH gap a record
-#: describes. Dropped before the advisory overlap is computed.
-_LOOKALIKE_STOP = frozenset("""
-a an the and or but if then than that this these those is are was were be been being
-of to in on at by for with from into over under about as it its their there here so
-not no nor does do did done doing have has had can could should would will shall may
-might must one two any each every some all both other another same such only just also
-very more most what which who whom whose when where why how because while during
-before after agent agents run runs running system systems tool tools model models
-call calls
-""".split())
-_LOOKALIKE_TOKEN = re.compile(r"[a-z][a-z0-9-]{2,}")
+#: The advisory's word rule is `agent_gap_radar.lookalike`'s, so "resembles" has ONE
+#: definition: the names below are ALIASES (the same objects), kept because this
+#: module and its tests have always spelled them this way.
+_LOOKALIKE_STOP = STOP_WORDS
+_LOOKALIKE_TOKEN = TOKEN
+_lookalike_tokens = record_tokens
 
 #: Containment at which a pair is worth a human's attention. This is the 99th
 #: percentile of the DISTINCT pairs in the measurement quoted on `_Twins`, chosen
@@ -284,11 +279,6 @@ _LOOKALIKE_TOKEN = re.compile(r"[a-z][a-z0-9-]{2,}")
 #: threshold: the duplicate minimum on the same data was 0.205, so any cutoff here
 #: misclassifies one side or the other.
 _LOOKALIKE_AT = 0.20
-
-
-def _lookalike_tokens(gap: Gap) -> set[str]:
-    text = " ".join([gap.title, gap.problem, gap.symptom]).lower()
-    return {t for t in _LOOKALIKE_TOKEN.findall(text) if t not in _LOOKALIKE_STOP}
 
 
 def _containment(ta: set[str], tb: set[str]) -> float:

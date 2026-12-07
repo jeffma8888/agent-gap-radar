@@ -22,6 +22,7 @@ uv run radar validate .          # schema-check every record; exit 2 on any prob
 uv run radar validate . --json   # the same verdict as one object per problem (kind, file, loc, msg), for a CI gate; no document when nothing was examined
 uv run radar list .              # one line per record, below-floor rows flagged
 uv run radar list . --match memory  # only records whose title, problem, symptom, why_now, existing, build_hypothesis or tags contain the text (case-folded literal substring, not a regex); below-floor matches are still shown, flagged
+uv run radar list . --near sandbox,snapshot,file,checkpoint  # a builder's pitch (a quoted sentence works too; punctuation separates words): records whose title, problem or symptom share a word with it, most shared words first; a display order only, never a change to priority, confidence or the floor; below-floor rows stay listed and flagged, and the records left out are counted on stderr
 uv run radar list . --floor 3       # the same listing against a stricter confidence floor (default 2); below-floor rows are flagged, never dropped
 uv run radar list . --layer context-memory --json  # one taxonomy layer's listing as a stable JSON object, for a consumer
 uv run radar report .            # the full ranked radar (markdown)

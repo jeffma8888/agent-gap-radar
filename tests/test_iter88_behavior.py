@@ -79,7 +79,7 @@ REQUIRED_BY_VERB = {
 #: cells this iteration corrects; the other five are the untouched rows.
 EXPECTED_CELLS = [
     "`radar validate [<repo>] [--json]`",
-    "`radar list [<repo>] [--json] [--floor N] [--layer L] [--match TEXT]`",
+    "`radar list [<repo>] [--json] [--floor N] [--layer L] [--match TEXT] [--near TEXT]`",
     "`radar show <ID> [<repo>] [--json]`",
     "`radar report [<repo>] [--floor N] [--layer L] [--match TEXT]`",
     "`radar prd [<repo>] [--gap <ID>] [--floor N] [--project NAME] [--with-fixtures] [--layer L] [--match TEXT] [--after FILE] [--from-scan DOC]`",

@@ -182,6 +182,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 174 | Every scan pays a whole-file substring search for each mandatory-literal prefilter question: 286,020 per self-scan, 1.96 s of 8.1 s, 80% of them pure-word literals | shipped | Iteration 453: a pure-word literal is answered against the file's deduped `\w+` run index, built once per file per scan; output byte-identical |
 | 175 | A committed prd hand-off is skipped by every rule, yet the scan document's `Radar documents:` line, the contract's `radar_documents` gloss and README's "What a scan reads" all call it "radar's own scan output" | shipped | Iteration 454: the line reads `(radar's own output: scan documents and prd hand-offs)`; contract and README name both kinds; JSON unchanged |
 | 176 | A gate that commits `scan --json` must run a second full scan (`scan --prd`) to hand the build loop a prd, so the prd and the gate can read different trees | shipped | Iteration 455: `prd --from-scan DOC` builds the `scan --prd` hand-off from a committed scan document; confidence re-derived from the register |
+| 177 | A builder checking the register before starting a project has a pitch, not the register's wording: `list --match` with the whole pitch sentence finds 0 of 5 intended records | shipped | Iteration 456: `list --near TEXT` lists records sharing a word with TEXT, most-shared first; the rest are counted on stderr |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -248,3 +249,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 453 row 174: prefilter answers pure-word literals from a per-scan deduped word index, not the whole file
 - iter 454 row 175: the `Radar documents:` line, contract and README name prd hand-offs, not just scan output
 - iter 455 row 176: `prd --from-scan DOC` emits the `scan --prd` hand-off from a committed scan document
+- iter 456 row 177: `list --near TEXT` ranks records by words shared with a builder's pitch; elided ones counted

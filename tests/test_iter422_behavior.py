@@ -304,7 +304,8 @@ def test_b8_prd_and_scan_no_longer_import_parse_record(module):
 def test_b8_src_module_count_unchanged():
     # `__init__` excluded, matching the existing module-count pin.
     mods = sorted(p.stem for p in SRC.glob("*.py") if p.stem != "__init__")
-    assert len(mods) == 10, mods
+    # 11 since iteration 456 (row 177) added `lookalike`.
+    assert len(mods) == 11, mods
 
 
 # --------------------------------------------------------------- behavior 9

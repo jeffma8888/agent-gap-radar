@@ -316,9 +316,11 @@ def test_acceptance_the_pydantic_free_module_set_is_exactly_four():
     """
     verdicts = _import_verdicts()
     assert set(verdicts) == set(PACKAGE_MODULES)
-    assert len(PACKAGE_MODULES) == 10, PACKAGE_MODULES
+    # Iteration 456 (row 177) added `lookalike`, the shared word rule: an eleventh
+    # module and a fifth pydantic-free one, published in the contract table.
+    assert len(PACKAGE_MODULES) == 11, PACKAGE_MODULES
     free = {name for name, ok in verdicts.items() if ok}
-    assert free == {"taxonomy", "checks", "scoring", "cli"}, verdicts
+    assert free == {"taxonomy", "checks", "scoring", "cli", "lookalike"}, verdicts
 
 
 # ---------------------------------------------------------------------------
@@ -572,7 +574,8 @@ def test_behavior_8_the_contract_table_equals_the_measured_import_set():
     # 4, not 3, since iteration 111 (row 100) put `cli`'s sibling imports behind the
     # argparse seam. Redundant with the equality above by design: it is the
     # anti-vacuity guard that a parser matching nothing cannot satisfy.
-    assert sum(published.values()) == 4, published
+    # 5 since iteration 456 (row 177), which added the pydantic-free `lookalike`.
+    assert sum(published.values()) == 5, published
 
 
 def test_behavior_8_the_comparison_detects_a_table_that_lies(tmp_path):

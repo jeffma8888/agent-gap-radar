@@ -303,7 +303,8 @@ def test_b6_per_field_validators_gone_from_gap(name):
 
 def test_b7_still_ten_src_modules():
     mods = sorted(p.name for p in PKG.glob("*.py") if p.name != "__init__.py")
-    assert len(mods) == 10, mods
+    # 11 since iteration 456 (row 177) added `lookalike`.
+    assert len(mods) == 11, mods
 
 
 def test_b7_models_imports_only_pydantic_stdlib_package():

@@ -397,5 +397,6 @@ def test_b7_pydantic_free_set_unchanged_and_no_new_module():
     assert p.returncode == 0, p.stderr
     doc = json.loads(p.stdout)
     assert doc["control"] is True
-    assert len(doc["names"]) == 10, doc["names"]
-    assert set(doc["ok"]) == {"taxonomy", "checks", "scoring", "cli"}
+    # Iteration 456 (row 177) added the pydantic-free `lookalike` module.
+    assert len(doc["names"]) == 11, doc["names"]
+    assert set(doc["ok"]) == {"taxonomy", "checks", "scoring", "cli", "lookalike"}
