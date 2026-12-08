@@ -391,7 +391,10 @@ def test_b9_self_scan_verdict_counts_unchanged(self_doc):
     # hands its one subprocess an explicit `env = {...}` mapping (git's repo-local
     # variables stripped), which is exactly CHK-057's (GAP-058) mitigation signature.
     # The verdict is derived from the register's own rule, so the pin follows it.
-    assert counts == {"ABSENT": 35, "MANUAL": 39, "NOT_APPLICABLE": 36, "PRESENT": 9}
+    # Iter 458 moved that same record back ABSENT -> MANUAL: CHK-057 no longer credits a
+    # comprehension over os.environ as a scoped env, and reads that whole-environment
+    # pass-through as the signature, so `env=env` carrying it fails closed to MANUAL.
+    assert counts == {"ABSENT": 34, "MANUAL": 40, "NOT_APPLICABLE": 36, "PRESENT": 9}
 
 
 def test_b9_moved_findings_cite_no_prose_and_have_the_measured_counts(self_doc):

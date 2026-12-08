@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-458
+    lenses: integration-and-adoption (HEAD `e079f41`, clean tree), simplification-and-deletion (HEAD `e079f41`, clean tree)
+    - Candidate A1 -- OPERATOR pin: CHK-057 (GAP-058) stops crediting a pass-through of the whole environment as a scoped env
+    - Candidate B1 -- a published `.pre-commit-hooks.yaml`, so the hook gate iter 457 made correct can be adopted in three lines of the user's config
+    - Candidate B2 -- a source-checkout run (`uv run --project <checkout> radar ...`) reads the checkout's own `gaps/`, instead of silently answering from an empty register
+    - Candidate B0 -- OPERATOR pin: CHK-057 (GAP-058) stops crediting a pass-through of the whole environment as a scoped env
+    - Candidate B1 -- one helper replaces the four hand-matched push/pop ladders over checks.py's 12 scan-lifetime cache stacks
+    - Candidate B2 -- retire the 4 provably-spent `open` roadmap rows and move the 156 `shipped` index rows into the archive, before the committed 100,000-char brake turns the suite red
+    winner: A1
+    ship: pending (not yet decided)
   iter-457
     lenses: unknown
     - Candidate A1 -- the scan markdown names every uncheckable record, so `scan T --gap GAP-010` stops printing a document in which GAP-010 never appears
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- `scan --json` records `--gap` the way it records `--layer` and `--match`, and `diff` of two scan documents refuses unequal scan domains as it already refuses unequal `--exclude` globs (re-proposal of iter-451 B1)
     - Candidate B3 -- `radar prd --near TEXT`: a builder's pitch selects the build-loop hand-off, so the iter-456 `list --near` order gets a consumer beyond the screen
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED e079f41
   iter-456
     lenses: new-capability (HEAD `5635174`, clean tree)
     - Candidate A1 -- `radar list --near TEXT`: rank the register against a builder's one-sentence project pitch, so "check the register before you build" works without knowing the register's wording
@@ -2557,4 +2567,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-256 scouted iterations
+257 scouted iterations

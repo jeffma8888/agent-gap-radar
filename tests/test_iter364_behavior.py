@@ -46,8 +46,10 @@ GAPS = REPO / "gaps"
 
 #: Measured by the PM at the pre-change head; pinned literally per behavior 7.
 #: Re-baseline BOTH together if a later iteration grows the register.
+#: Iter 458 grew the register by one distinct pattern (CHK-057's whole-environment
+#: pass-through arm, which carries no `(?i)` head), so only the distinct count moves.
 OLD_ACCEPTED = 160
-REGISTER_DISTINCT = 361
+REGISTER_DISTINCT = 362
 
 
 def f(pattern: str):
