@@ -185,6 +185,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 177 | A builder checking the register before starting a project has a pitch, not the register's wording: `list --match` with the whole pitch sentence finds 0 of 5 intended records | shipped | Iteration 456: `list --near TEXT` lists records sharing a word with TEXT, most-shared first; the rest are counted on stderr |
 | 178 | A `scan` run from a git hook or CI step inherits `GIT_INDEX_FILE`/`GIT_DIR`, so `git ls-files` lists ANOTHER repo and `--exit-code` passes a target that has the gap | shipped | Iteration 457: the listing strips git's 15 repo-local env vars, so a hook or CI scan lists the target's own files |
 | 179 | CHK-057 (GAP-058) credits any `env = {`, so a child given the whole environment (`{**os.environ}`, a denylist comprehension) or an unrelated mapping reads ABSENT | shipped | Iteration 458: credit needs an `env=` call keyword that is not a pass-through; a pass-through reads PRESENT or MANUAL |
+| 180 | CHK-057 (GAP-058)'s `[^{}]*` spans around `for` are super-linear: one 400 KB brace-free file costs a scan about 60 s | shipped | Iteration 459: every such span is bounded to `[^{}]{0,400}`, so each GAP-058 pattern takes under 0.5 s at 400 KB |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -254,3 +255,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 456 row 177: `list --near TEXT` ranks records by words shared with a builder's pitch; elided ones counted
 - iter 457 row 178: target listing strips git's repo-local env vars, so hook/CI scans list the target
 - iter 458 row 179: CHK-057 credits only a scoped `env=` call keyword; whole-environment pass-through is not credit
+- iter 459 row 180: CHK-057's `[^{}]*` spans around `for` are bounded to 400 chars, so a big file scans fast

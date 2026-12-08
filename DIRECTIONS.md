@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-459
+    lenses: simplification-and-deletion (HEAD `5fac240`, clean tree)
+    - Candidate A0 -- OPERATOR pin 2026-12-07: bound CHK-057's (GAP-058's) `[^{}]*` spans so one 400 KB file stops costing a scan about 60 s
+    - Candidate A1 -- retire the 4 `open` roadmap rows whose defect is gone at HEAD (64, 70, 81, 144), with no reader migration: 4,447 chars of the 4,108 headroom left before the committed 100,000-char brake
+    - Candidate A2 -- retire `tools/promote.py`'s three private aliases of `agent_gap_radar.lookalike` (`_LOOKALIKE_STOP`, `_LOOKALIKE_TOKEN`, `_lookalike_tokens`), so "resembles" has one definition under one name
+    - Candidate A0 -- OPERATOR PIN 2026-12-07: bound CHK-057's (GAP-058's) `[^{}]*` spans so one 400 KB file stops costing a scan about 60 s
+    - Candidate B1 -- CHK-062 (GAP-063)'s exact-match assert pattern is CUBIC on one long test line: a single 50 KB test file stalls `radar scan` for 47 s
+    - Candidate B2 -- a structural brake over all 362 distinct patterns: no sequence may hold two unbounded wildcard spans, and the 3 other offenders it finds get bounded
+    winner: A0
+    ship: pending (not yet decided)
   iter-458
     lenses: integration-and-adoption (HEAD `e079f41`, clean tree), simplification-and-deletion (HEAD `e079f41`, clean tree)
     - Candidate A1 -- OPERATOR pin: CHK-057 (GAP-058) stops crediting a pass-through of the whole environment as a scoped env
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B1 -- one helper replaces the four hand-matched push/pop ladders over checks.py's 12 scan-lifetime cache stacks
     - Candidate B2 -- retire the 4 provably-spent `open` roadmap rows and move the 156 `shipped` index rows into the archive, before the committed 100,000-char brake turns the suite red
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 5fac240
   iter-457
     lenses: unknown
     - Candidate A1 -- the scan markdown names every uncheckable record, so `scan T --gap GAP-010` stops printing a document in which GAP-010 never appears
@@ -2567,4 +2577,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-257 scouted iterations
+258 scouted iterations
