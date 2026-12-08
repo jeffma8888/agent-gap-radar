@@ -23,6 +23,12 @@ STRUCTURAL CHOICES:
   HEAD, so the ship commit cannot move it); when the sha is unreachable (shallow clone)
   the tests needing it SKIP with a reason naming the sha, never pass vacuously.
 * Every scan target is a tmp git repo with its files staged; no network.
+
+RETARGETED IN ITER 460 (row 181). The `{0,400}` bound failed OPEN on a comprehension
+over 400 chars, so iter 460 replaced each `[^{}]{0,400}\bfor\b[^{}]{0,400}` with the
+tempered `(?:(?!\bfor\b)[^{}])*\bfor\b[^{}]*`, which restores 5fac240's verdicts and
+stays linear. The tests below that pinned the bound byte-exact, or forbade every
+`[^{}]*`, now pin the tempered span instead: same coverage, new target.
 """
 
 from __future__ import annotations
@@ -50,6 +56,13 @@ OLD_SHA = "5fac240"
 
 UNBOUNDED = "[^{}]" + "*"
 BOUNDED = "[^{}]" + "{0,400}"
+#: The iter-460 brace-side span: it cannot cross a `for`, so it stops at the first one.
+TEMPERED = r"(?:(?!\bfor\b)[^{}])*"
+#: 5fac240's span pair around `for`, and the pair iter 460 rewrote it to.
+OLD_PAIR = UNBOUNDED + r"\bfor\b" + UNBOUNDED
+NEW_PAIR = TEMPERED + r"\bfor\b" + UNBOUNDED
+#: A negated-class span (plain or bounded) that runs straight into `\bfor\b`.
+_SPAN_INTO_FOR = re.compile(r"\[\^[^\]]*\](?:[*+]|\{[^}]*\})\\bfor\\b")
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git not available")
 
@@ -213,8 +226,8 @@ def violations(record: dict) -> list[str]:
     """Behavior 1's structural rule, as a function so the red control can reuse it."""
     found = []
     for p in _patterns(record):
-        if UNBOUNDED in p:
-            found.append(f"unbounded span in /{p}/")
+        if _SPAN_INTO_FOR.search(p):
+            found.append(f"span that can cross for in /{p}/")
         found.extend(f"two unbounded spans around for: /{s}/" for s in _two_unbounded_spans_around_for(p))
     return found
 
@@ -239,37 +252,44 @@ def old_gaps(tmp_path_factory) -> pathlib.Path:
 # Behavior 1: no unbounded span (structural, no clock)
 # ---------------------------------------------------------------------------
 
-def test_b1_no_pattern_keeps_an_unbounded_brace_span():
+def test_b1_no_pattern_keeps_a_brace_span_that_crosses_for():
+    """Retargeted in iter 460: every span ending at `for` is tempered, and no bound remains."""
     pats = _patterns(_record_at(LIVE_GAPS))
     assert len(pats) == 5, pats  # applies, exec, absent, pass-through, mitigated
-    assert [p for p in pats if UNBOUNDED in p] == []
+    assert [p for p in pats if _SPAN_INTO_FOR.search(p)] == []
+    assert [p for p in pats if BOUNDED in p] == []
+    assert sum(p.count(NEW_PAIR) for p in pats) == 3
 
 
 def test_b1_live_record_has_no_violations():
     assert violations(_record_at(LIVE_GAPS)) == []
 
 
-def test_b1_lookahead_and_pass_through_spans_read_bounded():
+def test_b1_lookahead_and_pass_through_spans_read_tempered():
+    """Retargeted in iter 460 from the `{0,400}` bound to the tempered span."""
     named = _named_patterns(_record_at(LIVE_GAPS))
-    lookahead = BOUNDED + r"\bfor\b" + BOUNDED + r"\bos\.environ\b"
+    lookahead = NEW_PAIR + r"\bos\.environ\b"
     assert f"(?!{lookahead})" in named["content_absent"]
     assert f"(?!{lookahead})" in named["mitigated_when"]
-    assert "\\{" + BOUNDED + r"\bfor\b" + BOUNDED + r"\bin\s+os\.environ\.(?:items|keys)\(" \
-        in named["pass_through"]
+    assert "\\{" + NEW_PAIR + r"\bin\s+os\.environ\.(?:items|keys)\(" in named["pass_through"]
 
 
-def test_b1_every_former_span_is_now_the_bound(old_gaps):
-    """Exactly the old spans moved, each to `{0,400}`; nothing else in any pattern changed."""
+def test_b1_every_former_span_pair_is_now_tempered(old_gaps):
+    """Exactly 5fac240's span pairs moved, each to the tempered pair; nothing else changed."""
     old = _patterns(_record_at(old_gaps))
     new = _patterns(_record_at(LIVE_GAPS))
     assert sum(p.count(UNBOUNDED) for p in old) == 6  # premise: 2+2 lookahead, 2 pass-through
-    assert [p.replace(UNBOUNDED, BOUNDED) for p in old] == new
+    assert sum(p.count(OLD_PAIR) for p in old) == 3
+    assert [p.replace(OLD_PAIR, NEW_PAIR) for p in old] == new
 
 
 def test_b1_two_span_detector_has_teeth():
     assert _two_unbounded_spans_around_for(r"\{[^{}]*\bfor\b[^{}]*\bin\s+x") != []
     assert _two_unbounded_spans_around_for(r"a|(?![^{}]*\bfor\b[^{}]*\bos\.environ\b)") != []
     assert _two_unbounded_spans_around_for(r"\{[^{}]{0,400}\bfor\b[^{}]{0,400}\bin") == []
+    assert _two_unbounded_spans_around_for("\\{" + NEW_PAIR + r"\bin\s+x") == []
+    assert _SPAN_INTO_FOR.search(r"\{[^{}]{0,400}\bfor\b") and _SPAN_INTO_FOR.search(OLD_PAIR)
+    assert _SPAN_INTO_FOR.search(NEW_PAIR) is None
 
 
 def test_b1_all_patterns_compile():
@@ -293,7 +313,7 @@ def test_b3_case_findings_identical_to_old_register(tmp_path, old_gaps, name):
     new, old = _finding(target, LIVE_GAPS), _finding(target, old_gaps)
     notes_new, notes_old = new.pop("location_notes", []), old.pop("location_notes", [])
     assert new == old
-    assert notes_new == [n.replace(UNBOUNDED, BOUNDED) for n in notes_old]
+    assert notes_new == [n.replace(OLD_PAIR, NEW_PAIR) for n in notes_old]
     assert all(n.startswith("(no match) searched") for n in notes_new if n not in notes_old)
 
 
@@ -397,7 +417,7 @@ def test_b6_only_diff_is_a_pattern_rendering_locator(tmp_path, old_gaps):
         for n, o in zip(n_locs, o_locs):
             if n != o:
                 assert n.startswith("(no match) searched") and o.startswith("(no match) searched"), (n, o)
-                assert n == o.replace(UNBOUNDED, BOUNDED), (n, o)
+                assert n == o.replace(OLD_PAIR, NEW_PAIR), (n, o)
 
 
 # ---------------------------------------------------------------------------
@@ -412,10 +432,14 @@ def _new_sentence(rationale: str) -> str:
     return tail.split(" Treat locators as evidence", 1)[0]
 
 
-def test_b7_rationale_names_the_400_character_window():
-    sentence = _new_sentence(_record_at(LIVE_GAPS)["check"]["rationale"])
-    assert "400 characters" in sentence, sentence
-    assert "for" in sentence and "environ" in sentence and "not seen" in sentence, sentence
+def test_b7_rationale_names_the_first_for_stop():
+    """Retargeted in iter 460: the sentence names the tempered stop, not a 400-char window."""
+    rationale = _record_at(LIVE_GAPS)["check"]["rationale"]
+    sentence = _new_sentence(rationale)
+    assert sentence == ("The comprehension arm and the env lookahead stop their brace-side span at "
+                        "the first for, so a scan of a large brace-free file stays linear without "
+                        "narrowing which comprehensions are seen."), sentence
+    assert "400 characters" not in rationale and "ABSENT rather than PRESENT" not in rationale
 
 
 def test_b7_sentence_sits_between_prior_sentence_and_treat_locators():
@@ -428,17 +452,15 @@ def test_b7_sentence_sits_between_prior_sentence_and_treat_locators():
 
 
 def test_b7_rationale_claim_matches_observed_over_bound_verdict(tmp_path):
-    """Honesty: the verdict the sentence names for a longer comprehension is the one scan gives.
+    """Honesty: a comprehension over 400 chars now reads PRESENT, and no sentence says otherwise.
 
-    pm.md predicted PRESENT here; the observed verdict decides which word the honest
-    rationale must carry, and this test asserts the record names that word and not the other.
+    Iter 459's bound made this case read ABSENT (fail-open); iter 460's tempered span
+    restores 5fac240's PRESENT, so the rationale must not claim any other verdict for it.
     """
     observed = _finding(_git_target(tmp_path / "long", LONG_COMPREHENSION), LIVE_GAPS)["verdict"]
-    assert observed in {"PRESENT", "ABSENT"}, observed
-    other = "PRESENT" if observed == "ABSENT" else "ABSENT"
+    assert observed == "PRESENT", observed
     sentence = _new_sentence(_record_at(LIVE_GAPS)["check"]["rationale"])
-    assert f"read {observed}" in sentence or f"reads {observed}" in sentence, (observed, sentence)
-    assert f"read {other}" not in sentence.split("rather than")[0], (observed, sentence)
+    assert "ABSENT" not in sentence and "PRESENT" not in sentence, sentence
 
 
 def test_b7_show_renders_the_sentence_with_one_trailing_newline():
@@ -461,7 +483,7 @@ def test_b7_validate_exits_zero():
 
 def test_b8_old_record_fails_the_structural_rule(old_gaps):
     found = violations(_record_at(old_gaps))
-    assert any(v.startswith("unbounded span") for v in found), found
+    assert any(v.startswith("span that can cross for") for v in found), found
     assert any(v.startswith("two unbounded spans around for") for v in found), found
 
 
@@ -505,7 +527,7 @@ def test_b9_folded_fast_path_equal_modulo_the_span_rewrite(old_gaps):
             assert fn is None, n
         else:
             assert isinstance(fn, str), n
-            assert fo.replace(UNBOUNDED, BOUNDED) == fn, n
+            assert fo.replace(OLD_PAIR, NEW_PAIR) == fn, n
 
 
 def test_b9_iter364_register_pins_still_named():

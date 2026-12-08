@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-460
+    lenses: performance-and-throughput (HEAD `44273dd`, clean tree)
+    - Candidate A1 -- OPERATOR PIN 2026-12-08: CHK-057 (GAP-058) tempered token `(?:(?!\bfor\b)[^{}])*\bfor\b` replaces the `[^{}]{0,400}` bound, so long comprehensions read PRESENT again, as they did at 5fac240
+    - Candidate A2 -- CHK-062 (GAP-063)'s exact-match assert pattern gets a linear, exact-semantics rewrite: one 50 KB test file stops costing `radar scan` 77 s
+    - Candidate A3 -- CHK-069 (GAP-070)'s tool-signature parameter span becomes tempered + possessive, ending a CUBIC blow-up in decorator count
+    - Candidate A0 -- OPERATOR PIN 2026-12-08: CHK-057 (GAP-058) tempered token replaces the `[^{}]{0,400}` bound, and the rationale stops documenting a fail-open
+    - Candidate B -- GAP-058's rationale says a whole-environment pass-through "reads MANUAL", but an inline pass-through reads PRESENT; state both verdicts and execute each one the rationale names
+    - Candidate C -- Open roadmap rows 64 and 70 say the index/archive split was never done and "no `*_ARCHIVE.md` file exists"; both have been false since iters 368 and 428, while the real wall is 3,747 chars away
+    winner: A1
+    ship: pending (not yet decided)
   iter-459
     lenses: simplification-and-deletion (HEAD `5fac240`, clean tree)
     - Candidate A0 -- OPERATOR pin 2026-12-07: bound CHK-057's (GAP-058's) `[^{}]*` spans so one 400 KB file stops costing a scan about 60 s
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B1 -- CHK-062 (GAP-063)'s exact-match assert pattern is CUBIC on one long test line: a single 50 KB test file stalls `radar scan` for 47 s
     - Candidate B2 -- a structural brake over all 362 distinct patterns: no sequence may hold two unbounded wildcard spans, and the 3 other offenders it finds get bounded
     winner: A0
-    ship: pending (not yet decided)
+    ship: PUSHED 44273dd
   iter-458
     lenses: integration-and-adoption (HEAD `e079f41`, clean tree), simplification-and-deletion (HEAD `e079f41`, clean tree)
     - Candidate A1 -- OPERATOR pin: CHK-057 (GAP-058) stops crediting a pass-through of the whole environment as a scoped env
@@ -2577,4 +2587,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-258 scouted iterations
+259 scouted iterations
