@@ -62,6 +62,19 @@ TEMPERED = r"(?:(?!\bfor\b)[^{}])*"
 BOUND_PAIR = BOUNDED + FOR + BOUNDED
 NEW_PAIR = TEMPERED + FOR + UNBOUNDED
 OLD_PAIR = UNBOUNDED + FOR + UNBOUNDED
+#: Iter 461 (row 182) widened TEMPERED so the span before `for` may step over one level of
+#: balanced braces; the live record carries this pair. Retargeted here, not deleted.
+BRACE_TEMPERED = r"(?:(?!\bfor\b)(?:[^{}]|\{[^{}]*\}))*"
+BRACE_PAIR = BRACE_TEMPERED + FOR + UNBOUNDED
+#: Iter 461's two rationale edits, applied on top of the iter-460 record.
+MANUAL_CLAIM_OLD = "so such a repo reads MANUAL rather than ABSENT."
+MANUAL_CLAIM_NEW = ("so such a repo reads PRESENT rather than ABSENT, or MANUAL when a scoping "
+                    "signature such as env=env also appears in its code.")
+BRACE_SENTENCE = (" The span before that for steps over one level of balanced braces, so an "
+                  "f-string, a dict lookup or a set comprehension ahead of the for is still seen; "
+                  "a brace nested two deep there, as in "
+                  '{k: {"a": {"b": v}}["a"]["b"] for k, v in os.environ.items()}, is still read '
+                  "as a scoped mapping, so that form reads ABSENT.")
 
 NEW_SENTENCE = ("The comprehension arm and the env lookahead stop their brace-side span at the "
                 "first for, so a scan of a large brace-free file stays linear without narrowing "
@@ -267,11 +280,12 @@ def test_b1_premise_44273dd_record_holds_three_bound_pairs():
 def test_b1_live_record_is_44273dd_with_exactly_the_three_spans_and_one_sentence():
     old = json.loads(_old_record_bytes(SHA_459))
     new = _record_at(LIVE_GAPS)
-    expected = _map_patterns(copy.deepcopy(old), lambda p: p.replace(BOUND_PAIR, NEW_PAIR))
+    expected = _map_patterns(copy.deepcopy(old), lambda p: p.replace(BOUND_PAIR, BRACE_PAIR))
     rationale = old["check"]["rationale"]
     start = rationale.index(OLD_SENTENCE_START)
     end = rationale.index(" Treat locators as evidence", start)
-    expected["check"]["rationale"] = rationale[:start] + NEW_SENTENCE + rationale[end:]
+    rationale = rationale[:start] + NEW_SENTENCE + BRACE_SENTENCE + rationale[end:]
+    expected["check"]["rationale"] = rationale.replace(MANUAL_CLAIM_OLD, MANUAL_CLAIM_NEW)
     assert new == expected
 
 
@@ -279,11 +293,11 @@ def test_b1_three_tempered_pairs_sit_in_absent_pass_through_and_mitigated():
     check = _record_at(LIVE_GAPS)["check"]
     absent = [r["pattern"] for r in _rules(check["present_when"]) if r.get("kind") == "content_absent"]
     through = [r["pattern"] for r in _rules(check["present_when"])
-               if r.get("kind") == "content_matches" and NEW_PAIR in r["pattern"]]
-    assert len(absent) == 1 and absent[0].count(NEW_PAIR) == 1
-    assert len(through) == 1 and through[0].count(NEW_PAIR) == 1
-    assert check["mitigated_when"]["pattern"].count(NEW_PAIR) == 1
-    assert sum(p.count(NEW_PAIR) for p in _patterns(_record_at(LIVE_GAPS))) == 3
+               if r.get("kind") == "content_matches" and BRACE_PAIR in r["pattern"]]
+    assert len(absent) == 1 and absent[0].count(BRACE_PAIR) == 1
+    assert len(through) == 1 and through[0].count(BRACE_PAIR) == 1
+    assert check["mitigated_when"]["pattern"].count(BRACE_PAIR) == 1
+    assert sum(p.count(BRACE_PAIR) for p in _patterns(_record_at(LIVE_GAPS))) == 3
 
 
 def test_b1_no_other_record_changed_vs_44273dd():
@@ -368,9 +382,14 @@ _PLACEHOLDER = "\x00"
 _QUANTIFIED_INTO_FOR = re.compile(r"(?:[*+?]|\{\d*,?\d*\})[+?]?\\bfor\\b")
 
 
+def _strip_tempered(pattern: str) -> str:
+    """Mask both tempered tokens; each carries `(?!\\bfor\\b)` so it cannot cross a `for`."""
+    return pattern.replace(BRACE_TEMPERED, _PLACEHOLDER).replace(TEMPERED, _PLACEHOLDER)
+
+
 def spans_crossing_for(pattern: str) -> list[str]:
-    """Every span ending at `\\bfor\\b` that is not the tempered token."""
-    stripped = pattern.replace(TEMPERED, _PLACEHOLDER)
+    """Every span ending at `\\bfor\\b` that is not a tempered token."""
+    stripped = _strip_tempered(pattern)
     return [m.group(0) for m in _QUANTIFIED_INTO_FOR.finditer(stripped)]
 
 
@@ -419,7 +438,7 @@ def two_plain_spans_around_for(pattern: str) -> list[str]:
     """Every alternative holding a plain unbounded `[^{}]*` span before AND after `for`."""
     bad = []
     for alt in _alternatives(pattern):
-        stripped = alt.replace(TEMPERED, _PLACEHOLDER)
+        stripped = _strip_tempered(alt)
         if _TWO_PLAIN.search(stripped):
             bad.append(alt)
     return bad
@@ -428,7 +447,7 @@ def two_plain_spans_around_for(pattern: str) -> list[str]:
 def test_b4_every_span_into_for_is_tempered():
     pats = _patterns(_record_at(LIVE_GAPS))
     assert [(p, spans_crossing_for(p)) for p in pats if spans_crossing_for(p)] == []
-    fors = sum(p.replace(TEMPERED, _PLACEHOLDER).count(FOR) for p in pats)
+    fors = sum(_strip_tempered(p).count(FOR) for p in pats)
     assert fors == 3  # each `for` sits behind exactly one tempered span
     assert all(BOUNDED not in p for p in pats)
 
@@ -441,9 +460,13 @@ def test_b4_detectors_have_teeth():
     assert two_plain_spans_around_for(r"\{[^{}]*\bfor\b[^{}]*\bin") != []
     assert two_plain_spans_around_for(r"a|(?![^{}]*\bfor\b[^{}]*\bos\.environ\b)") != []
     assert two_plain_spans_around_for("\\{" + NEW_PAIR + r"\bin\s+x") == []
+    assert two_plain_spans_around_for("\\{" + BRACE_PAIR + r"\bin\s+x") == []
     assert spans_crossing_for(OLD_PAIR) != [] and spans_crossing_for(BOUND_PAIR) != []
     assert spans_crossing_for(r"\{.*\bfor\b") != []
+    # an untempered balanced-group span still crosses a top-level `for`
+    assert spans_crossing_for(r"\{(?:[^{}]|\{[^{}]*\})*\bfor\b") != []
     assert spans_crossing_for("\\{" + NEW_PAIR + r"\bin") == []
+    assert spans_crossing_for("\\{" + BRACE_PAIR + r"\bin") == []
     old = _patterns(json.loads(_old_record_bytes(SHA_458)))
     assert any(two_plain_spans_around_for(p) for p in old)
     assert any(spans_crossing_for(p) for p in old)
@@ -456,6 +479,7 @@ def test_b4_iter459_detector_survives_and_passes_new_pattern():
     detector = mod._two_unbounded_spans_around_for
     assert detector(r"\{[^{}]*\bfor\b[^{}]*\bin") != []
     assert detector("\\{" + NEW_PAIR + r"\bin\s+x") == []
+    assert detector("\\{" + BRACE_PAIR + r"\bin\s+x") == []
 
 
 def test_b4_iter459_tests_are_retargeted_not_deleted():
@@ -553,7 +577,7 @@ def test_b6_self_scan_identical_to_44273dd_register(reg_459):
             a, b = dict(fn[gid]), dict(fo[gid])
             if gid == GAP:
                 notes_a, notes_b = a.pop("location_notes", []), b.pop("location_notes", [])
-                assert notes_a == [x.replace(BOUND_PAIR, NEW_PAIR) for x in notes_b]
+                assert notes_a == [x.replace(BOUND_PAIR, BRACE_PAIR) for x in notes_b]
             assert a == b, gid
     assert new[1].endswith("\n") and not new[1].endswith("\n\n")
 
@@ -614,7 +638,7 @@ def test_b8_folded_fast_path_equal_modulo_span_rewrite():
         if fo is None:
             assert fn is None, n
         else:
-            assert isinstance(fn, str) and fo.replace(BOUND_PAIR, NEW_PAIR) == fn, n
+            assert isinstance(fn, str) and fo.replace(BOUND_PAIR, BRACE_PAIR) == fn, n
 
 
 def test_new_tests_carry_no_machine_paths():

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-461
+    lenses: narrative-and-docs (HEAD `384f6bb`, clean tree)
+    - Candidate A1 -- OPERATOR PIN 2026-12-08b: CHK-057 (GAP-058) brace-side span widened to one level of balanced braces, and the rationale names the depth-2 blind spot and every verdict it promises
+    - Candidate A2 -- `radar --help` and `diff --exit-code` help still describe a register-only diff; the `--exit-code` line promises exit 0/1 for an invocation that refuses with exit 2
+    - Candidate A3 -- roadmap rows 64 and 70 claim "no `*_ARCHIVE.md` file exists" and "this product never did the index/archive split"; both are false, and the committed brake is 3,393 chars away
+    - Candidate P1 -- OPERATOR 2026-12-08b pin: CHK-057 credits one level of balanced braces before `for`, so a nested-brace whole-environment comprehension reads PRESENT
+    - Candidate B1 -- A record carries named near-miss `cases` beyond its one good/bad pair, and the anti-fail-open harness and the promote door both run them
+    - Candidate B2 -- An ABSENT finding in `scan --json` quotes the line it credited as the mitigation (`mitigated_by: [{locator, line}]`), so a fail-open shows up in the document
+    winner: A1
+    ship: pending (not yet decided)
   iter-460
     lenses: performance-and-throughput (HEAD `44273dd`, clean tree)
     - Candidate A1 -- OPERATOR PIN 2026-12-08: CHK-057 (GAP-058) tempered token `(?:(?!\bfor\b)[^{}])*\bfor\b` replaces the `[^{}]{0,400}` bound, so long comprehensions read PRESENT again, as they did at 5fac240
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B -- GAP-058's rationale says a whole-environment pass-through "reads MANUAL", but an inline pass-through reads PRESENT; state both verdicts and execute each one the rationale names
     - Candidate C -- Open roadmap rows 64 and 70 say the index/archive split was never done and "no `*_ARCHIVE.md` file exists"; both have been false since iters 368 and 428, while the real wall is 3,747 chars away
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 384f6bb
   iter-459
     lenses: simplification-and-deletion (HEAD `5fac240`, clean tree)
     - Candidate A0 -- OPERATOR pin 2026-12-07: bound CHK-057's (GAP-058's) `[^{}]*` spans so one 400 KB file stops costing a scan about 60 s
@@ -2587,4 +2597,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-259 scouted iterations
+260 scouted iterations

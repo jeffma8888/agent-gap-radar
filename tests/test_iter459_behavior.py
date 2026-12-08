@@ -29,6 +29,12 @@ over 400 chars, so iter 460 replaced each `[^{}]{0,400}\bfor\b[^{}]{0,400}` with
 tempered `(?:(?!\bfor\b)[^{}])*\bfor\b[^{}]*`, which restores 5fac240's verdicts and
 stays linear. The tests below that pinned the bound byte-exact, or forbade every
 `[^{}]*`, now pin the tempered span instead: same coverage, new target.
+
+RETARGETED AGAIN IN ITER 461 (row 182). The span before `for` now steps over one level of
+balanced braces (the `BRACE_TEMPERED` token below), so a whole-environment
+comprehension with an f-string or a dict lookup ahead of its `for` reads PRESENT. The
+live-record pins below target `BRACE_PAIR`; the structural rule masks both tempered tokens
+(each guards every step with a negative lookahead for `for`) before it looks for a span into `for`.
 """
 
 from __future__ import annotations
@@ -61,6 +67,10 @@ TEMPERED = r"(?:(?!\bfor\b)[^{}])*"
 #: 5fac240's span pair around `for`, and the pair iter 460 rewrote it to.
 OLD_PAIR = UNBOUNDED + r"\bfor\b" + UNBOUNDED
 NEW_PAIR = TEMPERED + r"\bfor\b" + UNBOUNDED
+#: Iter 461's brace-aware span and the pair the live record now carries.
+BRACE_TEMPERED = r"(?:(?!\bfor\b)(?:[^{}]|\{[^{}]*\}))*"
+BRACE_PAIR = BRACE_TEMPERED + r"\bfor\b" + UNBOUNDED
+_PLACEHOLDER = "\x00"
 #: A negated-class span (plain or bounded) that runs straight into `\bfor\b`.
 _SPAN_INTO_FOR = re.compile(r"\[\^[^\]]*\](?:[*+]|\{[^}]*\})\\bfor\\b")
 
@@ -109,6 +119,8 @@ LONG_COMPREHENSION = {
 
 #: The iter-458 sentence the new one must follow (anchored on its opening words).
 PRIOR_SENTENCE = "It also credits any mapping passed to the exec call by name"
+#: How that sentence ends since iter 461 corrected its verdict claim.
+PRIOR_SENTENCE_END = "also appears in its code. "
 
 
 # ---------------------------------------------------------------------------
@@ -210,12 +222,17 @@ def _top_level_alternatives(pattern: str) -> list[str]:
     return parts
 
 
+def _strip_tempered(pattern: str) -> str:
+    """Mask both tempered tokens; each step of either is guarded by `(?!\\bfor\\b)`."""
+    return pattern.replace(BRACE_TEMPERED, _PLACEHOLDER).replace(TEMPERED, _PLACEHOLDER)
+
+
 def _two_unbounded_spans_around_for(pattern: str) -> list[str]:
     """Every alternative that keeps an unbounded negated-class span before AND after `for`."""
     span = r"\[\^[^\]]*\][*+]"
     shape = re.compile(span + r".*\\bfor\\b.*" + span, re.S)
     bad = []
-    for alt in _top_level_alternatives(pattern):
+    for alt in _top_level_alternatives(_strip_tempered(pattern)):
         for sub in _top_level_alternatives(alt) + [alt]:
             if shape.search(sub):
                 bad.append(sub)
@@ -226,7 +243,7 @@ def violations(record: dict) -> list[str]:
     """Behavior 1's structural rule, as a function so the red control can reuse it."""
     found = []
     for p in _patterns(record):
-        if _SPAN_INTO_FOR.search(p):
+        if _SPAN_INTO_FOR.search(_strip_tempered(p)):
             found.append(f"span that can cross for in /{p}/")
         found.extend(f"two unbounded spans around for: /{s}/" for s in _two_unbounded_spans_around_for(p))
     return found
@@ -258,7 +275,7 @@ def test_b1_no_pattern_keeps_a_brace_span_that_crosses_for():
     assert len(pats) == 5, pats  # applies, exec, absent, pass-through, mitigated
     assert [p for p in pats if _SPAN_INTO_FOR.search(p)] == []
     assert [p for p in pats if BOUNDED in p] == []
-    assert sum(p.count(NEW_PAIR) for p in pats) == 3
+    assert sum(p.count(BRACE_PAIR) for p in pats) == 3
 
 
 def test_b1_live_record_has_no_violations():
@@ -268,10 +285,10 @@ def test_b1_live_record_has_no_violations():
 def test_b1_lookahead_and_pass_through_spans_read_tempered():
     """Retargeted in iter 460 from the `{0,400}` bound to the tempered span."""
     named = _named_patterns(_record_at(LIVE_GAPS))
-    lookahead = NEW_PAIR + r"\bos\.environ\b"
+    lookahead = BRACE_PAIR + r"\bos\.environ\b"
     assert f"(?!{lookahead})" in named["content_absent"]
     assert f"(?!{lookahead})" in named["mitigated_when"]
-    assert "\\{" + NEW_PAIR + r"\bin\s+os\.environ\.(?:items|keys)\(" in named["pass_through"]
+    assert "\\{" + BRACE_PAIR + r"\bin\s+os\.environ\.(?:items|keys)\(" in named["pass_through"]
 
 
 def test_b1_every_former_span_pair_is_now_tempered(old_gaps):
@@ -280,7 +297,7 @@ def test_b1_every_former_span_pair_is_now_tempered(old_gaps):
     new = _patterns(_record_at(LIVE_GAPS))
     assert sum(p.count(UNBOUNDED) for p in old) == 6  # premise: 2+2 lookahead, 2 pass-through
     assert sum(p.count(OLD_PAIR) for p in old) == 3
-    assert [p.replace(OLD_PAIR, NEW_PAIR) for p in old] == new
+    assert [p.replace(OLD_PAIR, BRACE_PAIR) for p in old] == new
 
 
 def test_b1_two_span_detector_has_teeth():
@@ -290,6 +307,9 @@ def test_b1_two_span_detector_has_teeth():
     assert _two_unbounded_spans_around_for("\\{" + NEW_PAIR + r"\bin\s+x") == []
     assert _SPAN_INTO_FOR.search(r"\{[^{}]{0,400}\bfor\b") and _SPAN_INTO_FOR.search(OLD_PAIR)
     assert _SPAN_INTO_FOR.search(NEW_PAIR) is None
+    assert _two_unbounded_spans_around_for("\\{" + BRACE_PAIR + r"\bin\s+x") == []
+    assert _SPAN_INTO_FOR.search(_strip_tempered(BRACE_PAIR)) is None
+    assert violations({"check": {"mitigated_when": {"pattern": "\\{" + BRACE_PAIR + "x"}}}) == []
 
 
 def test_b1_all_patterns_compile():
@@ -313,7 +333,7 @@ def test_b3_case_findings_identical_to_old_register(tmp_path, old_gaps, name):
     new, old = _finding(target, LIVE_GAPS), _finding(target, old_gaps)
     notes_new, notes_old = new.pop("location_notes", []), old.pop("location_notes", [])
     assert new == old
-    assert notes_new == [n.replace(OLD_PAIR, NEW_PAIR) for n in notes_old]
+    assert notes_new == [n.replace(OLD_PAIR, BRACE_PAIR) for n in notes_old]
     assert all(n.startswith("(no match) searched") for n in notes_new if n not in notes_old)
 
 
@@ -417,7 +437,7 @@ def test_b6_only_diff_is_a_pattern_rendering_locator(tmp_path, old_gaps):
         for n, o in zip(n_locs, o_locs):
             if n != o:
                 assert n.startswith("(no match) searched") and o.startswith("(no match) searched"), (n, o)
-                assert n == o.replace(OLD_PAIR, NEW_PAIR), (n, o)
+                assert n == o.replace(OLD_PAIR, BRACE_PAIR), (n, o)
 
 
 # ---------------------------------------------------------------------------
@@ -427,9 +447,10 @@ def test_b6_only_diff_is_a_pattern_rendering_locator(tmp_path, old_gaps):
 def _new_sentence(rationale: str) -> str:
     start = rationale.index(PRIOR_SENTENCE)
     after = rationale[start:]
-    # the iter-458 sentence ends at "rather than ABSENT. "; the next sentence is the new one
-    tail = after.split("rather than ABSENT. ", 1)[1]
-    return tail.split(" Treat locators as evidence", 1)[0]
+    # the iter-458 sentence ends at PRIOR_SENTENCE_END; the next sentence is iter 460's,
+    # and it carries no ". " of its own (iter 461's sentence follows it)
+    tail = after.split(PRIOR_SENTENCE_END, 1)[1]
+    return tail.split(" Treat locators as evidence", 1)[0].split(". ", 1)[0].rstrip(".") + "."
 
 
 def test_b7_rationale_names_the_first_for_stop():
@@ -527,7 +548,7 @@ def test_b9_folded_fast_path_equal_modulo_the_span_rewrite(old_gaps):
             assert fn is None, n
         else:
             assert isinstance(fn, str), n
-            assert fo.replace(OLD_PAIR, NEW_PAIR) == fn, n
+            assert fo.replace(OLD_PAIR, BRACE_PAIR) == fn, n
 
 
 def test_b9_iter364_register_pins_still_named():

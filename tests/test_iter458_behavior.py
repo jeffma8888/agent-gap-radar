@@ -73,12 +73,15 @@ FIXTURES: dict[str, dict[str, str]] = {
 }
 
 #: Behavior 8, assembled from tokens so this file never spells a pass-through itself.
+#: Retargeted in iter 461 (row 182): the sentence's verdict claim was corrected, since such
+#: a repo reads PRESENT, and MANUAL only when a scoping signature also appears.
 SENTENCE = (
     "It also credits any mapping passed to the exec call by name, such as env=env, "
     "whatever that mapping holds; a whole-environment pass-through anywhere in a Python "
     f"file (**{_ENVIRON}, {_ENVIRON}.copy(), dict({_ENVIRON}), or a comprehension over "
-    f"{_ENVIRON}.items()) is read as the signature instead, so such a repo reads MANUAL "
-    "rather than ABSENT."
+    f"{_ENVIRON}.items()) is read as the signature instead, so such a repo reads PRESENT "
+    "rather than ABSENT, or MANUAL when a scoping signature such as env=env also appears "
+    "in its code."
 )
 
 
