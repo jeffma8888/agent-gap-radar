@@ -28,6 +28,8 @@ optional argument says so in its Promise instead, because the bracketing is
 asserted against the parser and a nudge spelled as arity reads to a machine
 consumer as a demand the tool does not make.
 
+A single-valued option typed twice with two distinct values is refused with exit 2 before anything is read; the same value typed twice is accepted and is byte-identical to typing it once.
+
 Guarantees a consumer may build on: offline always (no network at runtime or in
 tests); deterministic, byte-stable output; stdout carries only the document,
 errors go to stderr prefixed `Error: ` with exit 2; the taxonomy is closed, so a

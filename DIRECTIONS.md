@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-462
+    lenses: new-capability (HEAD `71db7cc`, clean tree), hardening/DX (HEAD `71db7cc`, clean tree)
+    - Candidate A1 -- `radar prd --near TEXT`: a builder's pitch picks the build-loop hand-off, as `list --near` already ranks the screen
+    - Candidate A2 -- A record carries named near-miss `cases` beyond its one good/bad pair, and the promote door plus the anti-fail-open harness run them
+    - Candidate A3 -- `radar scan --gap` is repeatable: a team gates on exactly the set of gaps it has fixed, as `--layer` already unions
+    - Candidate B1 -- a repeated single-valued flag is refused when its values differ, so `--floor 9 --floor 1` stops silently lowering the floor
+    - Candidate B2 -- CHK-062 (GAP-063)'s exact-match assert pattern gets a measured linear rewrite, and a brake pins its time on adversarial input
+    - Candidate B3 -- the roadmap goes red in about 8 iterations: move the 160 shipped board rows verbatim into PRODUCT_ARCHIVE.md before `PRODUCT_MAX_CHARS` fails the suite
+    winner: B1
+    ship: pending (not yet decided)
   iter-461
     lenses: narrative-and-docs (HEAD `384f6bb`, clean tree)
     - Candidate A1 -- OPERATOR PIN 2026-12-08b: CHK-057 (GAP-058) brace-side span widened to one level of balanced braces, and the rationale names the depth-2 blind spot and every verdict it promises
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B1 -- A record carries named near-miss `cases` beyond its one good/bad pair, and the anti-fail-open harness and the promote door both run them
     - Candidate B2 -- An ABSENT finding in `scan --json` quotes the line it credited as the mitigation (`mitigated_by: [{locator, line}]`), so a fail-open shows up in the document
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 71db7cc
   iter-460
     lenses: performance-and-throughput (HEAD `44273dd`, clean tree)
     - Candidate A1 -- OPERATOR PIN 2026-12-08: CHK-057 (GAP-058) tempered token `(?:(?!\bfor\b)[^{}])*\bfor\b` replaces the `[^{}]{0,400}` bound, so long comprehensions read PRESENT again, as they did at 5fac240
@@ -2597,4 +2607,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-260 scouted iterations
+261 scouted iterations

@@ -1059,6 +1059,64 @@ class WholeWordHelpFormatter(argparse.HelpFormatter):
         return textwrap.wrap(" ".join(text.split()), width, break_on_hyphens=False)
 
 
+#: The namespace attribute `OneValueStore` records occurrences under. Not a valid
+#: `dest` spelling for any published flag, so it can never collide with one.
+OCCURRENCES = "_one_value_occurrences"
+
+
+class OneValueStore(argparse._StoreAction):
+    """argparse's `store`, plus a record of every value typed for the option.
+
+    `store` keeps the LAST value and says nothing, so `scan T --floor 9 --floor 1`
+    gated at floor 1 and `prd --gap A --gap B` handed off B. Storing is unchanged --
+    dest, default, nargs and `--help` stay byte-identical -- and `_dispatch` refuses
+    two distinct recorded values before anything is read. Recorded on the NAMESPACE,
+    not the action, so one parser parsing twice cannot carry values across parses.
+    Keyed by the action's first option string, so `--floor=9` and `--floor 9` are one
+    option; positionals (`option_string is None`) cannot repeat and are not recorded.
+    """
+
+    # `ns`, not argparse's own parameter name, on purpose: that name annotated is a
+    # mitigation token of CHK-070 (GAP-071), and an argparse signature mitigates
+    # nothing, so the self-scan would read ABSENT where no guard exists. argparse
+    # passes the argument positionally, so the name is free.
+    def __call__(self, parser: argparse.ArgumentParser, ns: argparse.Namespace,
+                 values: Any, option_string: str | None = None) -> None:
+        super().__call__(parser, ns, values, option_string)
+        if option_string is not None:
+            occurrences = getattr(ns, OCCURRENCES, None)
+            if occurrences is None:
+                occurrences = {}
+                setattr(ns, OCCURRENCES, occurrences)
+            occurrences.setdefault(self.option_strings[0], []).append(values)
+
+
+def _one_value_only(parser: argparse.ArgumentParser) -> None:
+    """Make `OneValueStore` the default action of one verb's parser.
+
+    Registered as the DEFAULT (`None`) and `store` action rather than spelled on each
+    `add_argument`, so every single-valued option a ranking verb gains later is covered
+    by construction rather than by someone remembering. Must run before the verb's
+    first `add_argument`; argument groups share their parser's registry.
+    """
+    parser.register("action", None, OneValueStore)
+    parser.register("action", "store", OneValueStore)
+
+
+def _repeated_value(args: argparse.Namespace) -> str | None:
+    """The refusal for the first option typed with two DISTINCT values, else `None`.
+
+    Distinct values are compared after `type=` conversion (`--floor 03` is `--floor
+    3`) and listed in first-seen argv order, so the message is derived from argv alone.
+    """
+    for option, values in getattr(args, OCCURRENCES, {}).items():
+        distinct = list(dict.fromkeys(values))
+        if len(distinct) > 1:
+            return (f"{option} takes one value for radar {args.command} "
+                    f"(got: {', '.join(str(value) for value in distinct)})")
+    return None
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = PublishedErrorParser(
         prog="radar",
@@ -1076,6 +1134,8 @@ def build_parser() -> argparse.ArgumentParser:
         ("report", "Full ranked radar report (markdown)."),
     ]:
         p = sub.add_parser(name, help=help_text)
+        if name in ("list", "report"):
+            _one_value_only(p)
         p.add_argument("path", nargs="?", default=UNTYPED_DOT)
         if name in ("list", "report"):
             p.add_argument("--floor", type=int, default=2,
@@ -1127,6 +1187,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "for a machine consumer")
 
     p_prd = sub.add_parser("prd", help="Emit a build-loop prd.json for one gap.")
+    _one_value_only(p_prd)
     p_prd.add_argument("path", nargs="?", default=UNTYPED_DOT)
     p_prd.add_argument("--gap", dest="gap_id", default=None,
                        help="gap id (default: the top-ranked gap)")
@@ -1188,6 +1249,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_scan = sub.add_parser(
         "scan", help="Apply the register's checks to a target repo or service.",
         formatter_class=WholeWordHelpFormatter)
+    _one_value_only(p_scan)
     p_scan.add_argument("target", help="path to the repository/service to inspect")
     p_scan.add_argument("--gaps", default=UNTYPED_DOT,
                         help="register location (default: current dir)")
@@ -1503,6 +1565,12 @@ def _dispatch(argv: list[str] | None = None) -> int:
     # Collapsed and, off `list`, refused HERE -- ahead of every other argv check and
     # before any register or target is read -- so a union typed at a verb that cannot
     # rank one is never answered with a document narrowed to the last layer typed.
+    # The same rule for every single-valued option, refused at the same point: a
+    # repeat typed with two distinct values asked two questions, and `store` would
+    # silently answer only the last one.
+    repeated = _repeated_value(args)
+    if repeated is not None:
+        return _fail(repeated)
     if args.command in ("list", "report", "prd", "scan"):
         args.layer = _layer_values(args.layer)
         if isinstance(args.layer, tuple) and args.command != "list":
