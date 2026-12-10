@@ -189,6 +189,8 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 181 | CHK-057 (GAP-058)'s 400-char bound fails open: a denylist comprehension over 400 chars before `for` reads ABSENT | shipped | Iteration 460: a tempered token stops the span at the first `for`, so verdicts equal 5fac240's and stay fast |
 | 182 | CHK-057 (GAP-058)'s `[^{}]` brace-side span stops at an inner `{`, so an f-string or nested-brace comprehension over os.environ reads ABSENT | shipped | Iteration 461: the span before `for` admits one level of balanced braces; depth-2 nesting stays a named blind spot |
 | 183 | A repeated single-valued flag is last-wins: `scan --floor 9 --floor 1` silently gates at floor 1, `prd --gap A --gap B` hands off B | shipped | Iteration 462: two distinct values for one single-valued option exit 2 before anything is read; identical repeats stay accepted |
+| 184 | CHK-070 (GAP-071) fails open: an unrelated `namespace:` / `namespace=` / `rls` in any file reads an unmitigated repo ABSENT | shipped | Iteration 463: those tokens count only with tenant vocabulary on the same line; named guards unchanged |
+| 185 | Same decoy class elsewhere: CHK-071 credits a prose `tenant_id ... filter` comment; CHK-048 and CHK-060 credit bare `namespace` | open | Measured iter 463 by decoy files beside each `bad` fixture; one record per bite |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -262,3 +264,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 460 row 181: CHK-057 spans stop at the first `for`, so long denylist comprehensions read PRESENT again
 - iter 461 row 182: CHK-057's span before `for` admits one balanced `{...}`, so f-string pass-throughs read PRESENT
 - iter 462 row 183: two distinct values for one single-valued flag exit 2; `--floor 9 --floor 1` no longer gates at 1
+- iter 463 row 184: CHK-070 credits `namespace`/`rls` only beside tenant words; a k8s yaml no longer reads ABSENT

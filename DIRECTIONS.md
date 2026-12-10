@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-463
+    lenses: integration-and-adoption (HEAD `eb5dae0`, clean tree)
+    - Candidate A1 -- (OPERATOR PIN 2026-12-08) CHK-070 / GAP-071: generic `namespace:` / `namespace=` / `rls` tokens count only next to tenant vocabulary on the same line
+    - Candidate A2 -- CHK-071 / GAP-072: the reversed-order arm credits prose, so a comment saying "tenant_id ... filter" reads ABSENT
+    - Candidate A3 -- A committed decoy-corpus brake: every record's own `bad` fixture must not flip to ABSENT when the pin's six unrelated files are added
+    - Candidate A1 -- OPERATOR PIN 2026-12-08: CHK-070 (GAP-071) counts its generic `namespace:` / `namespace=` / `rls` tokens only when tenant vocabulary is on the same line
+    - Candidate B1 -- a published `.pre-commit-hooks.yaml`, so a consumer adopts the gate in three lines of config, with `pass_filenames: false` and the baseline form held by a test
+    - Candidate B2 -- a source-checkout run (`uv run --project <checkout> radar ...`) reads the checkout's own `gaps/` instead of silently answering from an empty register
+    winner: A1
+    ship: pending (not yet decided)
   iter-462
     lenses: new-capability (HEAD `71db7cc`, clean tree), hardening/DX (HEAD `71db7cc`, clean tree)
     - Candidate A1 -- `radar prd --near TEXT`: a builder's pitch picks the build-loop hand-off, as `list --near` already ranks the screen
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- CHK-062 (GAP-063)'s exact-match assert pattern gets a measured linear rewrite, and a brake pins its time on adversarial input
     - Candidate B3 -- the roadmap goes red in about 8 iterations: move the 160 shipped board rows verbatim into PRODUCT_ARCHIVE.md before `PRODUCT_MAX_CHARS` fails the suite
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED eb5dae0
   iter-461
     lenses: narrative-and-docs (HEAD `384f6bb`, clean tree)
     - Candidate A1 -- OPERATOR PIN 2026-12-08b: CHK-057 (GAP-058) brace-side span widened to one level of balanced braces, and the rationale names the depth-2 blind spot and every verdict it promises
@@ -2607,4 +2617,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-261 scouted iterations
+262 scouted iterations

@@ -124,7 +124,7 @@
             "**/*.json",
             "**/*.md"
           ],
-          "pattern": "(?i)(namespace\\s*=|namespace:|shard_key|shard_key_selector|row[_ ]?level[_ ]?security|\\brls\\b|require_tenant|enforce_tenant|tenant_guard|tenant_scope|scoped_to_tenant|scope_to_tenant|with_tenant|assert_tenant|TenantScoped|ScopedRetriever|per_tenant_collection|collection_for_tenant|tenant_collection|mandatory_filter|forced_filter|tenant_isolation)"
+          "pattern": "(?i)(namespace\\s*[=:][^\\n]{0,160}(tenant|org_id|organization|workspace|customer|account_id)|(tenant|org_id|organization|workspace|customer|account_id)[^\\n]{0,80}namespace\\s*[=:]|shard_key|shard_key_selector|row[_ ]?level[_ ]?security|\\brls\\b[^\\n]{0,80}(tenant|org_id|organization|workspace|customer|account_id)|(tenant|org_id|organization|workspace|customer|account_id)[^\\n]{0,80}\\brls\\b|require_tenant|enforce_tenant|tenant_guard|tenant_scope|scoped_to_tenant|scope_to_tenant|with_tenant|assert_tenant|TenantScoped|ScopedRetriever|per_tenant_collection|collection_for_tenant|tenant_collection|mandatory_filter|forced_filter|tenant_isolation)"
         }
       ]
     },
@@ -141,7 +141,7 @@
         "**/*.yaml",
         "**/*.yml"
       ],
-      "pattern": "(?i)(namespace\\s*=|namespace:|shard_key|shard_key_selector|row[_ ]?level[_ ]?security|\\brls\\b|require_tenant|enforce_tenant|tenant_guard|tenant_scope|scoped_to_tenant|scope_to_tenant|with_tenant|assert_tenant|TenantScoped|ScopedRetriever|per_tenant_collection|collection_for_tenant|tenant_collection|mandatory_filter|forced_filter|tenant_isolation)"
+      "pattern": "(?i)(namespace\\s*[=:][^\\n]{0,160}(tenant|org_id|organization|workspace|customer|account_id)|(tenant|org_id|organization|workspace|customer|account_id)[^\\n]{0,80}namespace\\s*[=:]|shard_key|shard_key_selector|row[_ ]?level[_ ]?security|\\brls\\b[^\\n]{0,80}(tenant|org_id|organization|workspace|customer|account_id)|(tenant|org_id|organization|workspace|customer|account_id)[^\\n]{0,80}\\brls\\b|require_tenant|enforce_tenant|tenant_guard|tenant_scope|scoped_to_tenant|scope_to_tenant|with_tenant|assert_tenant|TenantScoped|ScopedRetriever|per_tenant_collection|collection_for_tenant|tenant_collection|mandatory_filter|forced_filter|tenant_isolation)"
     },
     "manual_question": "Name the object in your code that makes an unscoped retrieval impossible rather than merely discouraged, and name the test that fails when a call site omits the tenant. If the answer is that every call site passes a filter, say what would fail if one stopped.",
     "rationale": "The signature is a repo that both searches a vector store and carries tenant vocabulary, yet spells no enforcement mechanism anywhere: no per-tenant namespace or shard key, no scoped-handle or guard name, no row-level security. Where it can be wrong: a team may enforce the scope in a service layer this repo does not contain (which reads PRESENT and needs the manual question), and a team may spell an enforcement token for an unrelated reason, which pushes the verdict to MANUAL or ABSENT rather than raising a false alarm. The applies_when clause deliberately requires tenant vocabulary, because a single-tenant agent cannot exhibit this gap and should return NOT_APPLICABLE rather than a finding.",

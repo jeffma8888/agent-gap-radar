@@ -249,6 +249,17 @@ def violations(record: dict) -> list[str]:
     return found
 
 
+def _bytes_changed_ids(old_gaps: pathlib.Path, new_gaps: pathlib.Path) -> set[str]:
+    """Record ids whose JSON bytes differ between two registers (retargeted in iter 463).
+
+    The guard means "engine and record both unchanged -> outcome unchanged"; a later edit to
+    another record's own pattern legitimately moves its rendered "(no match) searched" locator.
+    """
+    old = {p.name[:7]: p.read_bytes() for p in old_gaps.glob("GAP-*.json")}
+    new = {p.name[:7]: p.read_bytes() for p in new_gaps.glob("GAP-*.json")}
+    return {gid for gid in old.keys() | new.keys() if old.get(gid) != new.get(gid)}
+
+
 @pytest.fixture(scope="module")
 def old_gaps(tmp_path_factory) -> pathlib.Path:
     probe = subprocess.run(["git", "-C", str(REPO_ROOT), "cat-file", "-e", f"{OLD_SHA}^{{commit}}"],
@@ -427,6 +438,9 @@ def test_b6_no_fixture_verdict_moves_across_registers(tmp_path, old_gaps):
 def test_b6_only_diff_is_a_pattern_rendering_locator(tmp_path, old_gaps):
     new = _fixture_outcomes(LIVE_GAPS, tmp_path / "new")
     old = _fixture_outcomes(old_gaps, tmp_path / "old")
+    dropped = _bytes_changed_ids(old_gaps, LIVE_GAPS) - {GAP}
+    assert (GAP, "bad") in new and (GAP, "good") in new  # the guard's own subject is never dropped
+    new = {key: val for key, val in new.items() if key[0] not in dropped}
     for key in sorted(new):
         if new[key] == old[key]:
             continue
