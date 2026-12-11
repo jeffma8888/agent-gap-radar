@@ -1386,7 +1386,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "(not with --prd, --exit-code, --gap or --baseline)")
 
     p_diff = sub.add_parser(
-        "diff", help="Report what changed between two register states.",
+        "diff", help="Report what changed between two register states, or between "
+                     "two scan --json documents of one target.",
         formatter_class=WholeWordHelpFormatter)
     # Two REQUIRED positionals. Deliberately unlike `list`/`show`/`report`, whose
     # `nargs="?" default="."` lets a consumer copying a documented invocation read
@@ -1416,7 +1417,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="exit 1 when the new state lost a record or reopened "
                              "a gap, 0 when neither, 2 when the old side is an "
                              "empty baseline, with an empty stdout; same document "
-                             "whenever it exits 0 or 1")
+                             "whenever it exits 0 or 1; register pair only: two scan "
+                             "--json documents exit 2, and their regression gate is "
+                             "scan --exit-code --baseline")
 
     p_tax = sub.add_parser("taxonomy", help="Print the fixed vocabularies.")
     # Same help wording as `scan --json` and `diff --json`, for the reason `diff` gives:

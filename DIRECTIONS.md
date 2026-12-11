@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-466
+    lenses: performance-and-throughput (HEAD `4b5645f`, clean tree), narrative-and-docs (HEAD `4b5645f`, clean tree)
+    - Candidate A0 -- OPERATOR pin 2026-12-11 (ride-along): behaviour cells for the iter-465 clause gate's `(?i)` fold of RUNS
+    - Candidate A1 -- anchored first-match search: an alternation whose every alternative opens with a literal is tried only where one of those literals occurs (79 % of the self-scan's regex passes, 1.93 s -> 0.87 s, 0 differing first matches)
+    - Candidate A2 -- ski-rental for the per-rule prefilter proofs: a rule pays its ~0.3 ms proof only after its unfiltered regex passes have read about as many bytes as the proof costs (warm small-target scan 0.136 s -> ~0.035 s, cold CLI 0.53 s -> ~0.40 s)
+    - Candidate A1 -- OPERATOR PIN 2026-12-11 (ride-along): behaviour cells for the iter-465 clause gate's `(?i)` fold of RUNS
+    - Candidate B1 -- Roadmap row 118 reports a prize that is gone: "23 patterns prefilter on NOTHING ... a quarter of the regex wall" vs 1 pattern (2 of 370 evaluations) at HEAD
+    - Candidate C1 -- `radar --help` still says `diff` "Report[s] what changed between two register states", and `diff --exit-code` help omits that it refuses two scan documents with exit 2 (re-proposal of iter-455 A3 / iter-461 A2)
+    winner: C1
+    ship: pending (not yet decided)
   iter-465
     lenses: simplification-and-deletion (HEAD `c083d71`, clean tree), performance-and-throughput (HEAD `c083d71`, clean tree)
     - Candidate A1 -- repair the 3 malformed shipped roadmap rows (108, 109, 134) and archive them by the general iter-368 rule, deleting the `MALFORMED_RESIDUE` special case
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- the default side of the suite's remaining "variant vs default" two-scan nodes is served from `tests/_selfscan.py`: 45 full-register self-scans (759 worker-s) drop to 30 or fewer
     - Candidate B3 -- memoise the per-pattern literal-set proof and fast-path classification for the life of the process: a small in-process scan goes 0.091 s -> 0.035 s (re-proposal of iter-393 B2 / iter-399 B3 / iter-400 A2)
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 4b5645f
   iter-464
     lenses: integration-and-adoption (HEAD `ec77211`, clean tree), simplification-and-deletion (HEAD `ec77211`, clean tree)
     - Candidate A1 -- `scan --json` names the check rule behind each verdict, so a committed `--baseline` gate can tell "the register changed this check" from "the target regressed"
@@ -2637,4 +2647,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-264 scouted iterations
+265 scouted iterations
