@@ -1511,6 +1511,13 @@ def evaluate(rule: dict, target: pathlib.Path,
         # stays ordered), and the flags are that same body's leading group(s) or
         # whole-span scoped group, minus `i`; `x` is excluded from the accepted
         # flags, so no edit this classifier makes changes how a character PARSES.
+        # The clause gate's terms, proved ONCE per rule evaluation for the same
+        # reason as everything above: they are a property of the PATTERN, and the
+        # loop below is the cost they exist to shrink. Reached as a module global
+        # at call time, so a test substituting an accessor that returns `None`
+        # renders the scan with this gate absent and can compare the bytes.
+        clause_terms = _required_clause_terms(rule["pattern"])
+        ascii_terms = _required_clause_terms(rule["pattern"], ascii_text=True)
         fast_pattern = _folded_fast_path(rule["pattern"])
         fast_regex = (None if fast_pattern is None
                       else _cached_compile(fast_pattern, re.MULTILINE))
@@ -1588,6 +1595,26 @@ def evaluate(rule: dict, target: pathlib.Path,
                         # as the folded one it refines, so this can only drop a pass
                         # that would have found nothing. A non-ASCII file never
                         # reaches it and keeps today's verdict byte for byte.
+                        continue
+                    terms = (ascii_terms if is_ascii and ascii_terms is not None
+                             else clause_terms)
+                    if terms is not None and not any(
+                            all(_contains(folded, literal, hits, words)
+                                for literal in runs)
+                            and all(any(_contains(folded, literal, hits, words)
+                                        for literal in clause)
+                                    for clause in clauses)
+                            for runs, clauses in terms):
+                        # The mandatory-group clauses, reached only by a file both
+                        # DNFs above admitted. `any` across terms, because a term is
+                        # one flattened alternative and a match goes through exactly
+                        # one; `all` over a term's runs and over its clauses, because
+                        # each is mandatory for that alternative; `any` WITHIN a
+                        # clause, because a group's body is satisfied by ONE of its
+                        # own literals. Swap any of the three and a file the regex
+                        # matches is skipped -- a PRESENT read ABSENT. Same
+                        # one-directional argument as above: an unsatisfied term is
+                        # decisive, a satisfied one proves nothing.
                         continue
                 if fast_regex is not None and is_ascii:
                     # The substitution, and it is an EQUALITY rather than an
@@ -2445,6 +2472,99 @@ def required_literal_sets(pattern: str) -> tuple[frozenset[str], ...] | None:
     if sets is None or not all(conjunction & proved for conjunction in sets):
         return tuple(frozenset({literal}) for literal in sorted(proved))
     return sets
+
+
+#: One flattened alternative's proof: its mandatory runs (ALL must occur) and its
+#: mandatory-group clauses (each needs ANY one member). Runs may be empty.
+_ClauseTerm = tuple[frozenset[str], tuple[frozenset[str], ...]]
+
+
+def _alternative_terms(pattern: str, fold: bool, depth: int) -> list[_ClauseTerm] | None:
+    r"""One level of the clause walk, the same decomposition as `_prove_literal_sets`.
+
+    Same flag strip, single-wrapper strip, depth-0 split and stack bound, so a term
+    here is exactly one leaf alternative there and nested alternation flattens the
+    same way. The difference is at the leaf: instead of descending into ONE
+    mandatory group only when no run proves anything, EVERY depth-0 mandatory
+    group whose body the shipped walk proves becomes a clause, beside the runs.
+    `len\s*\(\s*(?:self\.)?(?:messages|history)` thus also requires one of
+    `messages`/`history`, where the DNF stops at `len`.
+
+    Each clause is `_prove_literals` of a body `_mandatory_group_bodies` yields --
+    both audited, neither changed -- so every clause is a set of which a match of
+    that body, and hence of the alternative, contains one member lowered. An
+    unprovable body simply contributes no clause. `None` only past the stack
+    bound, which makes the whole pattern unprovable for the caller.
+    """
+    if depth > _MAX_ALTERNATION_DEPTH:
+        return None
+    stripped, folded = _strip_inline_flags(pattern)
+    fold = fold or folded
+    stripped = _strip_full_wrapper(stripped)
+    alternatives = _split_alternatives(stripped)
+    if len(alternatives) == 1 and stripped == pattern:
+        runs = _maximal_runs(pattern, fold) or frozenset()
+        clauses = []
+        for body in _mandatory_group_bodies(pattern):
+            proved = _prove_literals(body, depth + 1, fold)
+            if proved is not None:
+                clauses.append(proved)
+        return [(runs, tuple(clauses))]
+    terms: list[_ClauseTerm] = []
+    for alternative in alternatives:
+        proved_terms = _alternative_terms(alternative, fold, depth + 1)
+        if proved_terms is None:
+            return None
+        terms.extend(proved_terms)
+    return terms
+
+
+def _required_clause_terms(pattern: str,
+                           ascii_text: bool = False) -> tuple[_ClauseTerm, ...] | None:
+    r"""Per-alternative (runs, clauses) terms for `evaluate`'s clause gate, or None.
+
+    The guarantee: if it returns `T`, then for every text `t` matching `pattern`
+    under `re.MULTILINE`, some term in `T` has every run, and at least one member of
+    every clause, a substring of `t.lower()` -- with `ascii_text=True`, for every
+    ASCII `t`. So a file satisfying no term cannot match and its regex pass is
+    skipped. It closes the gap the DNF leaves for a pattern whose decisive literals
+    sit inside a later group: `required_literal_sets` keeps only the runs, and only
+    the FIRST group when no run exists, so `len` admitted almost every Python file.
+    Measured once by the PM at iter 465 (not pinned): a self-scan went from 16,829
+    regex passes to about 11,200.
+
+    `ascii_text=True` strips every leading global flag group exactly as
+    `_required_literal_sets_ascii` does and walks with `fold=False`, so a `(?i)` run
+    stays whole; `evaluate` consults it only for a file with `text.isascii()`, the
+    same gate and the same argument as that function. Under the folded variant a
+    `(?i)` run keeps only its `i`/`s`-free fragment, so U+017F and U+0130 can never
+    hide a match.
+
+    `None`, the fail-open answer under which the gate does nothing, whenever the
+    claim cannot be made or would be idle: a verbose (`x`) flag group anywhere
+    (runs read off the text mean nothing under VERBOSE), a pattern the shipped
+    walk cannot prove, a walk past the stack bound, a term with neither runs nor
+    clauses (it admits every text, so no file could be skipped), and a pattern
+    with no clause at all (the DNF gates above already test its runs). Reaches the
+    private walks only, so the counters `tools/scan_cost.py` keeps on the public
+    extractors do not move.
+    """
+    if _VERBOSE_FLAG_RE.search(pattern):
+        return None
+    stripped = pattern
+    while ascii_text:
+        body, _folded_flag = _strip_inline_flags(stripped)
+        if body == stripped:
+            break
+        stripped = body
+    if _prove_literals(stripped, 0, False) is None:
+        return None
+    terms = _alternative_terms(stripped, False, 0)
+    if terms is None or not any(clauses for _runs, clauses in terms):
+        return None
+    if any(not runs and not clauses for runs, clauses in terms):
+        return None
+    return tuple(terms)
 
 
 def _required_literal_sets_ascii(pattern: str) -> tuple[frozenset[str], ...] | None:

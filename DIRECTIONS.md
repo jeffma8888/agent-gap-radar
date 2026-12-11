@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-465
+    lenses: simplification-and-deletion (HEAD `c083d71`, clean tree), performance-and-throughput (HEAD `c083d71`, clean tree)
+    - Candidate A1 -- repair the 3 malformed shipped roadmap rows (108, 109, 134) and archive them by the general iter-368 rule, deleting the `MALFORMED_RESIDUE` special case
+    - Candidate A2 -- delete `checks.is_test_path`, the test-only second entry point to `TEST_PATH_RE`, and retarget its classification rows at the path the scan runs (re-proposal of iter-464 B2)
+    - Candidate A3 -- collapse `cli._fail` into `cli.fail`: one refusal emitter under one name (re-proposal of iter-423 A1)
+    - Candidate B1 -- the literal prefilter adds an any-of clause for EVERY mandatory group alternation, so 5,373 of the self-scan's 14,240 no-match regex passes (1.46 s, 19 %) are skipped
+    - Candidate B2 -- the default side of the suite's remaining "variant vs default" two-scan nodes is served from `tests/_selfscan.py`: 45 full-register self-scans (759 worker-s) drop to 30 or fewer
+    - Candidate B3 -- memoise the per-pattern literal-set proof and fast-path classification for the life of the process: a small in-process scan goes 0.091 s -> 0.035 s (re-proposal of iter-393 B2 / iter-399 B3 / iter-400 A2)
+    winner: B1
+    ship: pending (not yet decided)
   iter-464
     lenses: integration-and-adoption (HEAD `ec77211`, clean tree), simplification-and-deletion (HEAD `ec77211`, clean tree)
     - Candidate A1 -- `scan --json` names the check rule behind each verdict, so a committed `--baseline` gate can tell "the register changed this check" from "the target regressed"
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B2 -- delete `checks.is_test_path`, the test-only second entry point to `TEST_PATH_RE`, and point its 15 classification rows at the path the scan actually runs
     - Candidate B3 -- retire `tools/promote.py`'s three private aliases of `agent_gap_radar.lookalike` (`_LOOKALIKE_STOP`, `_LOOKALIKE_TOKEN`, `_lookalike_tokens`), so "resembles" has one definition under one name (re-proposal of iter-459 A2)
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED c083d71
   iter-463
     lenses: integration-and-adoption (HEAD `eb5dae0`, clean tree)
     - Candidate A1 -- (OPERATOR PIN 2026-12-08) CHK-070 / GAP-071: generic `namespace:` / `namespace=` / `rls` tokens count only next to tenant vocabulary on the same line
@@ -2627,4 +2637,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-263 scouted iterations
+264 scouted iterations

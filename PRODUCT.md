@@ -192,6 +192,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 184 | CHK-070 (GAP-071) fails open: an unrelated `namespace:` / `namespace=` / `rls` in any file reads an unmitigated repo ABSENT | shipped | Iteration 463: those tokens count only with tenant vocabulary on the same line; named guards unchanged |
 | 185 | Same decoy class elsewhere: CHK-071 credits a prose `tenant_id ... filter` comment; CHK-048 and CHK-060 credit bare `namespace` | open | Measured iter 463 by decoy files beside each `bad` fixture; one record per bite |
 | 186 | Four `open` rows (64, 70, 81, 144) describe defects gone at HEAD, and two of them head the `Next up` pointer | shipped | Iteration 464: flipped to `shipped`, Notes archived verbatim, pointer no longer names them |
+| 187 | The literal prefilter ignores every mandatory group alternation after the first, so a file holding `len` but neither `messages` nor `history` still pays a regex pass | shipped | Iteration 465: each alternative's mandatory groups add an any-of clause; self-scan bytes unchanged |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -267,3 +268,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 462 row 183: two distinct values for one single-valued flag exit 2; `--floor 9 --floor 1` no longer gates at 1
 - iter 463 row 184: CHK-070 credits `namespace`/`rls` only beside tenant words; a k8s yaml no longer reads ABSENT
 - iter 464 row 186: spent open rows 64, 70, 81, 144 flipped to shipped; their Notes archived verbatim
+- iter 465 row 187: mandatory group alternations add any-of prefilter clauses; ~5.6k regex passes skipped
