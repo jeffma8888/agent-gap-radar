@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-464
+    lenses: integration-and-adoption (HEAD `ec77211`, clean tree), simplification-and-deletion (HEAD `ec77211`, clean tree)
+    - Candidate A1 -- `scan --json` names the check rule behind each verdict, so a committed `--baseline` gate can tell "the register changed this check" from "the target regressed"
+    - Candidate A2 -- `radar diff OLD NEW` reports a changed check, so the upgrade preview stops printing `Changed (0)` for an edit that flips verdicts on real targets (re-proposal of iter-410 A1 / iter-420 A1)
+    - Candidate A3 -- a source-checkout run (`uv run --project <checkout> radar ...`) reads the checkout's own `gaps/`, instead of silently answering from an empty register (re-proposal of iter-458 B2 / iter-463 B2)
+    - Candidate B1 -- retire the 4 `open` roadmap rows whose defect is gone at HEAD (64, 70, 81, 144) and take them out of the `**Next up:**` pointer, before the committed 100,000-char brake turns the suite red (re-proposal of iter-459 A1)
+    - Candidate B2 -- delete `checks.is_test_path`, the test-only second entry point to `TEST_PATH_RE`, and point its 15 classification rows at the path the scan actually runs
+    - Candidate B3 -- retire `tools/promote.py`'s three private aliases of `agent_gap_radar.lookalike` (`_LOOKALIKE_STOP`, `_LOOKALIKE_TOKEN`, `_lookalike_tokens`), so "resembles" has one definition under one name (re-proposal of iter-459 A2)
+    winner: B1
+    ship: pending (not yet decided)
   iter-463
     lenses: integration-and-adoption (HEAD `eb5dae0`, clean tree)
     - Candidate A1 -- (OPERATOR PIN 2026-12-08) CHK-070 / GAP-071: generic `namespace:` / `namespace=` / `rls` tokens count only next to tenant vocabulary on the same line
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B1 -- a published `.pre-commit-hooks.yaml`, so a consumer adopts the gate in three lines of config, with `pass_filenames: false` and the baseline form held by a test
     - Candidate B2 -- a source-checkout run (`uv run --project <checkout> radar ...`) reads the checkout's own `gaps/` instead of silently answering from an empty register
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED ec77211
   iter-462
     lenses: new-capability (HEAD `71db7cc`, clean tree), hardening/DX (HEAD `71db7cc`, clean tree)
     - Candidate A1 -- `radar prd --near TEXT`: a builder's pitch picks the build-loop hand-off, as `list --near` already ranks the screen
@@ -2617,4 +2627,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-262 scouted iterations
+263 scouted iterations

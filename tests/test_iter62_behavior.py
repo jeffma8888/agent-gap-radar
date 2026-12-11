@@ -102,6 +102,8 @@ LEDGER_READING_MODULES = (
     "test_iter368_behavior",
     "test_iter368_tester_behavior",
     "test_iter447_behavior",
+    "test_iter464_behavior",
+    "test_iter464_tester_behavior",
     "test_roadmap_integrity",
     SELF_MODULE,
 )
