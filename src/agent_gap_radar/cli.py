@@ -453,10 +453,14 @@ class NearListing(NamedTuple):
 
 #: The `--near` refusal. TEXT is not echoed: a pitch can be long, and the rule it
 #: failed is what the caller needs to fix it.
-_NEAR_NO_WORDS = ("--near needs TEXT with at least one word to match (3 or more "
-                  "letters, digits or hyphens, starting with a letter, and not a "
-                  "stop word such as 'the' or 'agent'); omit the flag to list "
-                  "every record")
+_NEAR_NEEDS_A_WORD = ("--near needs TEXT with at least one word to match (3 or "
+                      "more letters, digits or hyphens, starting with a letter, "
+                      "and not a stop word such as 'the' or 'agent'); omit the "
+                      "flag to ")
+_NEAR_NO_WORDS = _NEAR_NEEDS_A_WORD + "list every record"
+#: `prd --near`'s form of the same rule: one tokenizer, so one sentence, ending in
+#: what omitting the flag does on THAT verb, as the `--match ""` refusals do.
+_PRD_NEAR_NO_WORDS = _NEAR_NEEDS_A_WORD + "select from every record"
 
 
 def _near_rows(rows: list[ListRow],
@@ -475,6 +479,18 @@ def _near_rows(rows: list[ListRow],
     hits = [(row, sorted(pitch & record_tokens(row[0]))) for row in rows]
     hits = sorted((hit for hit in hits if hit[1]), key=lambda hit: -len(hit[1]))
     return [row for row, _ in hits], [words for _, words in hits]
+
+
+def _prd_near(ranked: list[tuple[Gap, float, int]],
+              pitch: set[str]) -> list[ListRow]:
+    """`prd --near`'s domain: the ranked rows `list --near` would order first.
+
+    `ranked` is already the above-floor, citable, not-yet-finished selection, so
+    the rows are handed to `_near_rows` flagged `below_floor=False` and the first
+    survivor is the first row `list --near --json` shows that `prd` may hand off --
+    one ordering, so the screen and the hand-off cannot disagree.
+    """
+    return _near_rows([(g, pri, conf, False) for g, pri, conf in ranked], pitch)[0]
 
 
 def _list_near(rows: list[ListRow], args: argparse.Namespace) -> int:
@@ -819,6 +835,7 @@ _FROM_SCAN_CONFLICTS: dict[str, str] = {
     "--after": _SELECTION_REASON,
     "--project": "the scan document's target_name is the project",
     "--with-fixtures": "the prd is the one scan --prd emits, which inlines no fixtures",
+    "--near": _SELECTION_REASON,
 }
 
 
@@ -827,7 +844,7 @@ def _from_scan_conflict(args: argparse.Namespace) -> str | None:
     given = {"--gap": args.gap_id is not None, "--layer": args.layer is not None,
              "--match": args.match is not None, "--after": args.after is not None,
              "--project": args.project is not UNTYPED_PROJECT,
-             "--with-fixtures": args.with_fixtures}
+             "--with-fixtures": args.with_fixtures, "--near": args.near is not None}
     return next((flag for flag in _FROM_SCAN_CONFLICTS if given[flag]), None)
 
 
@@ -1244,7 +1261,17 @@ def build_parser() -> argparse.ArgumentParser:
                             "scan --prd emits for that scan, without scanning; "
                             "confidence and the floor come from the register "
                             "(not with --gap, --layer, --match, --after, "
-                            "--project or --with-fixtures)")
+                            "--project, --with-fixtures or --near)")
+    # Registered LAST so every row of `EXPECTED_ARGUMENTS["prd"]` keeps its index. The
+    # hand-off side of `list --near`: a builder who screened the register with a pitch
+    # is handed the record that screen ranked first, not the global top. Same
+    # tokenizer and ordering as `list --near` (`_near_rows`), applied to the ranked,
+    # citable domain, so a below-floor record is never handed off and a pitch that
+    # matches nothing above the floor is refused rather than silently ignored.
+    p_prd.add_argument("--near", default=None, metavar="TEXT",
+                       help="select the gap nearest the pitch TEXT, as "
+                            "`list --near` ranks it, above the floor (not with "
+                            "--gap or --from-scan)")
 
     p_scan = sub.add_parser(
         "scan", help="Apply the register's checks to a target repo or service.",
@@ -1932,6 +1959,9 @@ def _dispatch(argv: list[str] | None = None) -> int:
             args.layer is not None or args.match is not None):
         return _fail("--gap names the record, so it cannot be combined with "
                      "--layer or --match")
+    if args.command == "prd" and args.gap_id and args.near is not None:
+        return _fail("--gap names the record, so it cannot be combined with "
+                     "--near")
     if args.command in ("list", "report", "prd") and args.layer is not None:
         named = (args.layer,) if isinstance(args.layer, str) else args.layer
         unknown = [name for name in named if name not in LAYERS]
@@ -2028,6 +2058,15 @@ def _dispatch(argv: list[str] | None = None) -> int:
                         f"{gap.id} carries the terminal status {gap.status!r}; "
                         "the work is already done, so no prd is emitted for it")
             else:
+                # After the register is read, as `list --near` refuses: a broken
+                # register is reported as itself, never masked by a wordless pitch.
+                pitch: set[str] | None = None
+                if args.near is not None:
+                    from .lookalike import text_tokens
+
+                    pitch = text_tokens(args.near)
+                    if not pitch:
+                        return _fail(_PRD_NEAR_NO_WORDS)
                 # Looked up on the WHOLE register, before narrowing: the status the
                 # Note reports is the record's, whatever `--layer`/`--match` keep.
                 statuses = {g.id: g.status for g in gaps}
@@ -2078,6 +2117,14 @@ def _dispatch(argv: list[str] | None = None) -> int:
                 if not ranked:
                     return _fail(
                         f"no gap clears the confidence floor {args.floor}")
+                if pitch is not None:
+                    ranked = _prd_near(ranked, pitch)
+                    # Never a fallback to the global top: a hand-off the pitch
+                    # did not choose would start a loop on a gap nobody asked for.
+                    if not ranked:
+                        return _fail(
+                            "no gap that clears the confidence floor "
+                            f"{args.floor} shares a word with --near")
                 gap = ranked[0][0]
             sys.stdout.write(render_prd(gap, args.project,
                                         with_fixtures=args.with_fixtures))

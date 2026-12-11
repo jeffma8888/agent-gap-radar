@@ -474,7 +474,8 @@ def test_b12_help_documents_near():
     assert code == 0 and "--near TEXT" in out
 
 
-@pytest.mark.parametrize("argv", [["report", "--near", "x"], ["prd", "--near", "x"],
+# `prd` left this list at iteration 467, which gave it `--near` (the hand-off side).
+@pytest.mark.parametrize("argv", [["report", "--near", "x"],
                                   ["scan", ".", "--near", "x"]])
 def test_b12_other_verbs_reject_near(argv):
     code, out, err = run(argv)

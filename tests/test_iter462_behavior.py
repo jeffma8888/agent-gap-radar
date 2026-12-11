@@ -38,7 +38,7 @@ EXPECTED_SET = {
     ("list", "--floor"), ("list", "--match"), ("list", "--near"),
     ("report", "--floor"), ("report", "--match"),
     ("prd", "--gap"), ("prd", "--floor"), ("prd", "--project"), ("prd", "--match"),
-    ("prd", "--from-scan"),
+    ("prd", "--from-scan"), ("prd", "--near"),
     ("scan", "--gaps"), ("scan", "--gap"), ("scan", "--match"), ("scan", "--floor"),
     ("scan", "--baseline"), ("scan", "--name"), ("scan", "--closes"),
 }
@@ -126,9 +126,10 @@ def test_b3_list_match_refused(capsys) -> None:
 
 
 # 4 ---------------------------------------------------------------------------------------
-def test_b4_enumeration_is_exactly_the_17_pairs() -> None:
+def test_b4_enumeration_is_exactly_the_18_pairs() -> None:
+    # 17 at iteration 462; iteration 467 added `("prd", "--near")`.
     pairs = [(verb, opt) for verb, opt, _ in SET]
-    assert len(pairs) == len(set(pairs)) == 17, pairs
+    assert len(pairs) == len(set(pairs)) == 18, pairs
     assert set(pairs) == EXPECTED_SET
 
 

@@ -36,6 +36,7 @@ uv run radar prd . --gap GAP-003 --project my-agent --with-fixtures  # a chosen 
 uv run radar prd . --layer cost-governance --match spend   # the top-ranked gap inside the domain `list` would show under the same flags
 uv run radar prd . --after prd.json > next.json   # once the loop has set every story in prd.json to "passes": true, skip its gap and write the next; no status is changed
 uv run radar prd . --from-scan scan.json > prd.json   # the prd `scan --prd` would print for a committed scan --json document, without scanning again; confidence still comes from the register
+uv run radar prd . --near sandbox,shell,cloud,credentials   # a builder's pitch (a quoted sentence works too): hand off the gap `list --near` ranks first for it, among gaps above the floor; a pitch that shares no word with one is refused, never swapped for the top gap
 uv run radar taxonomy            # the fixed vocabularies
 uv run radar taxonomy --json     # the same vocabularies as one object, for a consumer
 uv run radar diff OLD NEW        # what changed between two register states (two directories you materialise)

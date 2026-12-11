@@ -436,6 +436,7 @@ def test_b8_inventory_appends_after_last():
     rc, out, _ = _run(["prd", "--help"])
     usage = out.split("\n\n")[0]
     flags = re.findall(r"\[(--[a-z-]+)", usage)
-    # Iteration 455 registered `--from-scan` after `--after`; it is the only later flag.
-    assert flags[flags.index("--after") + 1:] == ["--from-scan"], flags
+    # Iteration 455 registered `--from-scan` after `--after`, and iteration 467
+    # `--near` after `--from-scan`; they are the only later flags.
+    assert flags[flags.index("--after") + 1:] == ["--from-scan", "--near"], flags
     assert flags.index("--after") == flags.index("--match") + 1

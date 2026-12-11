@@ -194,6 +194,7 @@ Owned by the planning role. One item per iteration, smallest useful increment fi
 | 186 | Four `open` rows (64, 70, 81, 144) describe defects gone at HEAD, and two of them head the `Next up` pointer | shipped | Iteration 464: flipped to `shipped`, Notes archived verbatim, pointer no longer names them |
 | 187 | The literal prefilter ignores every mandatory group alternation after the first, so a file holding `len` but neither `messages` nor `history` still pays a regex pass | shipped | Iteration 465: each alternative's mandatory groups add an any-of clause; self-scan bytes unchanged |
 | 188 | `radar --help` summarises `diff` as "between two register states" and its `--exit-code` help omits that a scan-document pair is refused with exit 2 | shipped | Iteration 466: both help strings name the scan --json mode; a help-surface test pins them |
+| 189 | `prd` ignores a builder's pitch: `list --near TEXT` ranks GAP-058 first while `prd` hands off GAP-041, and `prd --near` exits 2 | shipped | Iteration 467: `prd --near TEXT` hands off the first above-floor, citable row `list --near TEXT` shows; no shared word is an `Error:`, never a silent fallback |
 
 Status values are exactly `open` or `shipped` -- there is no third value. A row is flipped to `shipped` in the same commit that lands it, together with that iteration's Done-ledger row; the iteration that shipped a row is recorded in the ledger, never in this column.
 
@@ -271,3 +272,4 @@ Rows iter 01..399 are archived verbatim in `PRODUCT_ARCHIVE.md`.
 - iter 464 row 186: spent open rows 64, 70, 81, 144 flipped to shipped; their Notes archived verbatim
 - iter 465 row 187: mandatory group alternations add any-of prefilter clauses; ~5.6k regex passes skipped
 - iter 466 row 188: `diff` help names the scan --json mode and its --exit-code refusal; fold-of-runs cells
+- iter 467 row 189: `prd --near TEXT` hands off the nearest above-floor gap to a pitch, as `list --near` ranks it

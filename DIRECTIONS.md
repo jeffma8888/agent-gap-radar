@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- agent-gap-radar
+  iter-467
+    lenses: narrative-and-docs (HEAD `07aaa10`, clean tree), new-capability (HEAD `07aaa10`, clean tree)
+    - Candidate A1 -- The contract's published reason for `--floor 2` is arithmetically false: confidence 2 cannot be reached, and 8 above-floor records rest on ONE source (re-proposal of iter-449 A1 / iter-455 A2)
+    - Candidate A2 -- The Defaults section's own warning against remembered counts remembers a stale count: "there are ten", while the table has had 11 rows since iter 294
+    - Candidate A3 -- Open roadmap row 118 still prices its prize at "23 patterns ... a quarter of the regex wall", but the committed census says 2 of 370 proofs on the self-scan, and iter 465 (row 187) shipped next to it without touching it (re-proposal of iter-466 B1)
+    - Candidate B1 -- `radar prd --near TEXT`: a builder's one-sentence pitch picks the build-loop hand-off, as `list --near` already ranks the screen (re-proposal of iter-462 A1 / iter-457 B3)
+    - Candidate B2 -- `radar scan --gap` accepts a SET: a team gates CI on exactly the gaps it has fixed, in one scan (re-proposal of iter-462 A3)
+    - Candidate B3 -- `radar report --void DOC`: the register-wide retraction what-if, re-deriving every citing record's confidence with one source document voided and DISPLAYING who sinks below the floor (re-proposal of iter-456 A2 / iter-437 B3 / iter-436 A2)
+    winner: B1
+    ship: pending (not yet decided)
   iter-466
     lenses: performance-and-throughput (HEAD `4b5645f`, clean tree), narrative-and-docs (HEAD `4b5645f`, clean tree)
     - Candidate A0 -- OPERATOR pin 2026-12-11 (ride-along): behaviour cells for the iter-465 clause gate's `(?i)` fold of RUNS
@@ -10,7 +20,7 @@ foundry directions -- agent-gap-radar
     - Candidate B1 -- Roadmap row 118 reports a prize that is gone: "23 patterns prefilter on NOTHING ... a quarter of the regex wall" vs 1 pattern (2 of 370 evaluations) at HEAD
     - Candidate C1 -- `radar --help` still says `diff` "Report[s] what changed between two register states", and `diff --exit-code` help omits that it refuses two scan documents with exit 2 (re-proposal of iter-455 A3 / iter-461 A2)
     winner: C1
-    ship: pending (not yet decided)
+    ship: PUSHED 07aaa10
   iter-465
     lenses: simplification-and-deletion (HEAD `c083d71`, clean tree), performance-and-throughput (HEAD `c083d71`, clean tree)
     - Candidate A1 -- repair the 3 malformed shipped roadmap rows (108, 109, 134) and archive them by the general iter-368 rule, deleting the `MALFORMED_RESIDUE` special case
@@ -2647,4 +2657,4 @@ foundry directions -- agent-gap-radar
     - Candidate B3 -- scan output embeds an absolute machine path, so the artifact a consumer commits is not portable
     winner: B1
     ship: PUSHED c143c3b
-265 scouted iterations
+266 scouted iterations

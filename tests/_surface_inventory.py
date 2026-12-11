@@ -47,8 +47,10 @@ EXPECTED_SURFACE = {
     # Iteration 410 added `--after`, the finished hand-off; the list is SORTED, so it
     # lands first.
     # Iteration 455 added `--from-scan`, the committed scan document; None default.
-    "prd": (["--after", "--floor", "--from-scan", "--gap", "--layer", "--match", "--project",
-             "--with-fixtures"], 1, [], ["path"]),
+    # Iteration 467 added `--near`, the builder's-pitch selection; sorted, it lands
+    # after `--match`.
+    "prd": (["--after", "--floor", "--from-scan", "--gap", "--layer", "--match", "--near",
+             "--project", "--with-fixtures"], 1, [], ["path"]),
     "report": (["--floor", "--layer", "--match"], 1, [], ["path"]),
     # Iteration 255 added `--floor`, so `scan` now names the same flag `list` and
     # `report` do; the sorted list is the inventory, not a ranking.
@@ -117,6 +119,10 @@ EXPECTED_ARGUMENTS = {
         # `## Defaults`. `--project`'s default above is an identity sentinel that
         # EQUALS this literal, so the row is unchanged.
         ("from_scan", ["--from-scan"], False, None, None),
+        # Iteration 467: the builder's-pitch selection `list --near` ranks, registered
+        # after `--from-scan` so every row above keeps its index; `None` default, no
+        # `## Defaults` row.
+        ("near", ["--near"], False, None, None),
     ],
     "report": [
         ("help", ["--help", "-h"], False, "SUPPRESS", 0),
